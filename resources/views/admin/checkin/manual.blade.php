@@ -21,44 +21,75 @@
     data-live-url="{{ route('admin.checkin.manual.live', ['period_id' => $period?->id]) }}"
     data-period-id="{{ $period?->id }}"
     data-csrf="{{ csrf_token() }}">
-    <div class="checkin-topbar">
-        <form class="event-switcher" method="get" action="{{ route('admin.checkin.manual.index') }}">
-            <label for="period_id">Event</label>
-            <select id="period_id" name="period_id" onchange="this.form.submit()">
-                @foreach ($adminPeriods as $p)
-                    <option value="{{ $p->id }}" @selected($period?->id === $p->id)>{{ $p->name }}</option>
-                @endforeach
-            </select>
-        </form>
-        <div class="live-chip" aria-live="polite">
-            <span></span>
-            <strong id="lastSync">Realtime aktif</strong>
+    <div class="checkin-topbar card shadow-1 radius-8">
+        <div class="card-body p-16 d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <form class="event-switcher d-flex flex-wrap align-items-center gap-2 mb-0" method="get" action="{{ route('admin.checkin.manual.index') }}">
+                <label class="text-sm fw-semibold text-primary-light mb-0" for="period_id">Event</label>
+                <select class="form-control form-select w-auto" id="period_id" name="period_id" onchange="this.form.submit()">
+                    @foreach ($adminPeriods as $p)
+                        <option value="{{ $p->id }}" @selected($period?->id === $p->id)>{{ $p->name }}</option>
+                    @endforeach
+                </select>
+            </form>
+            <div class="live-chip" aria-live="polite">
+                <span></span>
+                <strong id="lastSync">Realtime aktif</strong>
+            </div>
         </div>
     </div>
 
-    <div class="stat-grid">
-        <div class="stat-card"><span>Total Peserta</span><strong data-stat="total">{{ number_format($livePayload['summary']['total'] ?? 0) }}</strong></div>
-        <div class="stat-card"><span>Konfirmasi Hadir</span><strong data-stat="attending">{{ number_format($livePayload['summary']['attending'] ?? 0) }}</strong></div>
-        <div class="stat-card"><span>Sudah Check-in</span><strong data-stat="checked_in">{{ number_format($livePayload['summary']['checked_in'] ?? 0) }}</strong></div>
-        <div class="stat-card"><span>Belum Check-in</span><strong data-stat="remaining">{{ number_format($livePayload['summary']['remaining'] ?? 0) }}</strong></div>
+    <div class="row gy-4 stat-grid">
+        <div class="col-sm-6 col-xl-3">
+            <div class="card shadow-1 radius-8 gradient-bg-end-1 h-100 stat-card">
+                <div class="card-body p-20">
+                    <p class="fw-medium text-primary-light mb-8">Total Peserta</p>
+                    <h6 class="mb-0" data-stat="total">{{ number_format($livePayload['summary']['total'] ?? 0) }}</h6>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card shadow-1 radius-8 gradient-bg-end-2 h-100 stat-card">
+                <div class="card-body p-20">
+                    <p class="fw-medium text-primary-light mb-8">Konfirmasi Hadir</p>
+                    <h6 class="mb-0" data-stat="attending">{{ number_format($livePayload['summary']['attending'] ?? 0) }}</h6>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card shadow-1 radius-8 gradient-bg-end-3 h-100 stat-card">
+                <div class="card-body p-20">
+                    <p class="fw-medium text-primary-light mb-8">Sudah Check-in</p>
+                    <h6 class="mb-0" data-stat="checked_in">{{ number_format($livePayload['summary']['checked_in'] ?? 0) }}</h6>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card shadow-1 radius-8 gradient-bg-end-4 h-100 stat-card">
+                <div class="card-body p-20">
+                    <p class="fw-medium text-primary-light mb-8">Belum Check-in</p>
+                    <h6 class="mb-0" data-stat="remaining">{{ number_format($livePayload['summary']['remaining'] ?? 0) }}</h6>
+                </div>
+            </div>
+        </div>
     </div>
 
     <div class="console-grid">
-        <section class="scan-panel">
-            <div class="scan-heading">
+        <section class="scan-panel card shadow-1 radius-12 bg-base">
+            <div class="scan-heading card-header border-bottom bg-base py-16 px-24">
                 <span class="scan-icon"><i class="fa fa-qrcode"></i></span>
                 <div>
-                    <h3>Scanner Registrasi</h3>
-                    <p>Scan QR kartu konfirmasi atau ketik NIM mahasiswa, lalu tekan Enter.</p>
+                    <h6 class="text-lg fw-semibold mb-0">Scanner Registrasi</h6>
+                    <p class="text-sm text-secondary-light mb-0">Scan QR kartu konfirmasi atau ketik NIM mahasiswa, lalu tekan Enter.</p>
                 </div>
             </div>
 
+            <div class="card-body p-20">
             @if ($adminPeriods->isEmpty() || ! $period)
                 <div class="scan-result is-error">Buat dan pilih event terlebih dahulu.</div>
             @else
                 <form class="scan-form" id="scanForm">
                     <input
-                        class="scan-input"
+                        class="form-control scan-input"
                         id="scanCode"
                         name="scan_code"
                         type="text"
@@ -67,39 +98,44 @@
                         placeholder="Scan QR atau ketik NIM"
                         autofocus>
                     <textarea
-                        class="scan-note"
+                        class="form-control scan-note mt-12"
                         id="manualNote"
                         name="manual_note"
                         rows="2"
                         placeholder="Catatan opsional untuk check-in manual"></textarea>
-                    <button class="scan-submit" type="submit">
+                    <button class="btn btn-primary-600 w-100 mt-12 scan-submit" type="submit">
                         <i class="fa fa-check"></i>
                         <span>Proses Check-in</span>
                     </button>
                 </form>
-                <div class="scan-result" id="scanResult">
+                <div class="scan-result mt-16" id="scanResult">
                     Input scanner sudah aktif. Arahkan scanner ke kartu QR mahasiswa.
                 </div>
             @endif
+            </div>
         </section>
 
-        <section class="recent-panel">
-            <div class="panel-head">
-                <h3>Check-in Terbaru</h3>
+        <section class="recent-panel card shadow-1 radius-12 bg-base">
+            <div class="panel-head card-header border-bottom bg-base py-16 px-24">
+                <h6 class="text-lg fw-semibold mb-0">Check-in Terbaru</h6>
                 <span id="logCount">{{ count($livePayload['logs'] ?? []) }} log</span>
             </div>
-            <div class="recent-list" id="recentLogs"></div>
+            <div class="card-body p-16">
+                <div class="recent-list" id="recentLogs"></div>
+            </div>
         </section>
     </div>
 
-    <section class="participant-panel">
-        <div class="panel-head">
-            <h3>Data Mahasiswa Realtime</h3>
+    <section class="participant-panel card shadow-1 radius-12 bg-base">
+        <div class="panel-head card-header border-bottom bg-base py-16 px-24">
+            <h6 class="text-lg fw-semibold mb-0">Data Mahasiswa Realtime</h6>
             <div class="participant-tools">
-                <input id="participantFilter" type="search" placeholder="Cari nama atau NIM">
+                <input class="form-control" id="participantFilter" type="search" placeholder="Cari nama atau NIM">
             </div>
         </div>
-        <div class="participant-list" id="participantList"></div>
+        <div class="card-body p-16">
+            <div class="participant-list" id="participantList"></div>
+        </div>
     </section>
 </div>
 @endsection

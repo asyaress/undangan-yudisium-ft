@@ -13,10 +13,10 @@
 @endphp
 
 @section('page_actions')
-    <a href="{{ route('monitoring.export', array_merge(['type' => $type], $query, ['format' => 'xls'])) }}" class="btn btn-success btn-sm"><i class="fa fa-file-excel-o"></i> Export Excel</a>
-    <a href="{{ route('monitoring.export', array_merge(['type' => $type], $query, ['format' => 'pdf'])) }}" class="btn btn-danger btn-sm" target="_blank"><i class="fa fa-file-pdf-o"></i> Export PDF</a>
+    <a href="{{ route('monitoring.export', array_merge(['type' => $type], $query, ['format' => 'xls'])) }}" class="btn btn-success-600 btn-sm d-flex align-items-center gap-2"><i class="ri-file-excel-2-line"></i> Export Excel</a>
+    <a href="{{ route('monitoring.export', array_merge(['type' => $type], $query, ['format' => 'pdf'])) }}" class="btn btn-danger-600 btn-sm d-flex align-items-center gap-2" target="_blank"><i class="ri-file-pdf-2-line"></i> Export PDF</a>
     @if ($isStudent)
-        <a href="{{ route('admin.checkin.manual.index') }}" class="btn btn-primary btn-sm"><i class="fa fa-check-square-o"></i> Check-in Manual</a>
+        <a href="{{ route('admin.checkin.manual.index') }}" class="btn btn-primary-600 btn-sm d-flex align-items-center gap-2"><i class="ri-checkbox-circle-line"></i> Check-in Manual</a>
     @endif
 @endsection
 
@@ -549,80 +549,132 @@
 <div class="monitor-shell" id="monitorApp"
      data-live-url="{{ route('monitoring.live', array_merge(['type' => $type], $query)) }}"
      data-type="{{ $type }}">
-    <div class="monitor-tabs">
-        <a class="monitor-tab {{ $isStudent ? 'active' : '' }}" href="{{ route('monitoring.mahasiswa', $query) }}"><i class="fa fa-graduation-cap"></i> Monitoring Mahasiswa</a>
-        <a class="monitor-tab {{ ! $isStudent ? 'active' : '' }}" href="{{ route('monitoring.private', $query) }}"><i class="fa fa-envelope-open-o"></i> Monitoring Private</a>
+    <div class="card radius-12 bg-base">
+        <div class="card-body p-16 pb-0">
+            <ul class="nav nav-pills style-three px-0 border-bottom-0 monitor-tabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link px-24 monitor-tab {{ $isStudent ? 'active' : '' }}" href="{{ route('monitoring.mahasiswa', $query) }}"><i class="ri-graduation-cap-line"></i> Rekap Mahasiswa</a>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <a class="nav-link px-24 border-end-0 monitor-tab {{ ! $isStudent ? 'active' : '' }}" href="{{ route('monitoring.private', $query) }}"><i class="ri-mail-open-line"></i> Rekap Tamu</a>
+                </li>
+            </ul>
+        </div>
     </div>
 
-    <div class="monitor-stat-grid">
-        <div class="monitor-stat"><span>Total Data</span><strong data-stat="total">{{ number_format($summary['total']) }}</strong><small>{{ $isStudent ? 'Mahasiswa yudisium' : 'Penerima private' }}</small></div>
-        <div class="monitor-stat"><span>Konfirmasi Hadir</span><strong data-stat="attending">{{ number_format($summary['attending']) }}</strong><small data-rate="responded">{{ $summary['responded_rate'] }}% sudah merespons</small></div>
-        <div class="monitor-stat"><span>Berhalangan</span><strong data-stat="declined">{{ number_format($summary['declined']) }}</strong><small>Konfirmasi tidak hadir</small></div>
+    <div class="row gy-4 monitor-stat-grid">
+        <div class="col-sm-6 col-xl">
+            <div class="card shadow-1 radius-8 gradient-bg-end-1 h-100 monitor-stat">
+                <div class="card-body p-20">
+                    <p class="fw-medium text-primary-light mb-8">Total Data</p>
+                    <h6 class="mb-0" data-stat="total">{{ number_format($summary['total']) }}</h6>
+                    <p class="text-sm text-secondary-light mt-8 mb-0">{{ $isStudent ? 'Mahasiswa yudisium' : 'Penerima private' }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl">
+            <div class="card shadow-1 radius-8 gradient-bg-end-2 h-100 monitor-stat">
+                <div class="card-body p-20">
+                    <p class="fw-medium text-primary-light mb-8">Konfirmasi Hadir</p>
+                    <h6 class="mb-0" data-stat="attending">{{ number_format($summary['attending']) }}</h6>
+                    <p class="text-sm text-secondary-light mt-8 mb-0" data-rate="responded">{{ $summary['responded_rate'] }}% sudah merespons</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl">
+            <div class="card shadow-1 radius-8 gradient-bg-end-3 h-100 monitor-stat">
+                <div class="card-body p-20">
+                    <p class="fw-medium text-primary-light mb-8">Berhalangan</p>
+                    <h6 class="mb-0" data-stat="declined">{{ number_format($summary['declined']) }}</h6>
+                    <p class="text-sm text-secondary-light mt-8 mb-0">Konfirmasi tidak hadir</p>
+                </div>
+            </div>
+        </div>
         @unless ($isStudent)
-            <div class="monitor-stat"><span>Diwakilkan</span><strong data-stat="represented">{{ number_format($summary['represented']) }}</strong><small>Hadir melalui perwakilan</small></div>
+            <div class="col-sm-6 col-xl">
+                <div class="card shadow-1 radius-8 gradient-bg-end-4 h-100 monitor-stat">
+                    <div class="card-body p-20">
+                        <p class="fw-medium text-primary-light mb-8">Diwakilkan</p>
+                        <h6 class="mb-0" data-stat="represented">{{ number_format($summary['represented']) }}</h6>
+                        <p class="text-sm text-secondary-light mt-8 mb-0">Hadir melalui perwakilan</p>
+                    </div>
+                </div>
+            </div>
         @endunless
-        <div class="monitor-stat"><span>{{ $isStudent ? 'Sudah Check-in' : 'Belum Konfirmasi' }}</span><strong data-stat="{{ $isStudent ? 'checked_in' : 'pending' }}">{{ number_format($isStudent ? $summary['checked_in'] : $summary['pending']) }}</strong><small>{{ $isStudent ? $summary['checkin_rate'].'% sudah check-in' : 'Menunggu respons' }}</small></div>
+        <div class="col-sm-6 col-xl">
+            <div class="card shadow-1 radius-8 gradient-bg-end-5 h-100 monitor-stat">
+                <div class="card-body p-20">
+                    <p class="fw-medium text-primary-light mb-8">{{ $isStudent ? 'Sudah Check-in' : 'Belum Konfirmasi' }}</p>
+                    <h6 class="mb-0" data-stat="{{ $isStudent ? 'checked_in' : 'pending' }}">{{ number_format($isStudent ? $summary['checked_in'] : $summary['pending']) }}</h6>
+                    <p class="text-sm text-secondary-light mt-8 mb-0">{{ $isStudent ? $summary['checkin_rate'].'% sudah check-in' : 'Menunggu respons' }}</p>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <div class="monitor-panel">
-        <div class="monitor-panel-head">
-            <h2>Filter {{ $title }}</h2>
+    <div class="card shadow-1 radius-12 bg-base monitor-panel">
+        <div class="card-header border-bottom bg-base py-16 px-24 d-flex align-items-center justify-content-between monitor-panel-head">
+            <h6 class="text-lg fw-semibold mb-0">Filter {{ $title }}</h6>
             <span class="live-indicator" title="Status live" aria-label="Status live"><span class="live-dot"></span></span>
         </div>
+        <div class="card-body p-20">
         <form class="monitor-filter" method="get" action="{{ $isStudent ? route('monitoring.mahasiswa') : route('monitoring.private') }}">
-            <div class="row">
-                <div class="col-md-3 form-group">
-                    <label>Event Yudisium</label>
-                    <select class="form-control" name="period_id">
+            <div class="row gy-3">
+                <div class="col-md-3">
+                    <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Event Yudisium</label>
+                    <select class="form-control form-select" name="period_id">
                         @foreach ($periods as $period)
                             <option value="{{ $period->id }}" @selected((int) $filters['period_id'] === $period->id)>{{ $period->name }}</option>
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-3 form-group">
-                    <label>{{ $isStudent ? 'Program Studi' : 'Kategori' }}</label>
-                    <select class="form-control" name="category">
+                <div class="col-md-3">
+                    <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">{{ $isStudent ? 'Program Studi' : 'Kategori' }}</label>
+                    <select class="form-control form-select" name="category">
                         <option value="">{{ $isStudent ? 'Semua program studi' : 'Semua kategori' }}</option>
                         @foreach ($categories as $category)
                             <option value="{{ $category->slug }}" @selected($filters['category'] === $category->slug)>{{ $category->title }}</option>
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-3 form-group">
-                    <label>Status</label>
-                    <select class="form-control" name="status">
+                <div class="col-md-3">
+                    <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Status</label>
+                    <select class="form-control form-select" name="status">
                         @foreach ($statusOptions as $value => $label)
                             <option value="{{ $value }}" @selected($filters['status'] === $value)>{{ $label }}</option>
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-3 form-group">
-                    <label>Cari</label>
+                <div class="col-md-3">
+                    <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Cari</label>
                     <input class="form-control" name="q" value="{{ $filters['q'] }}" placeholder="{{ $isStudent ? 'NIM, nama, prodi' : 'Nama, kategori, catatan' }}">
                 </div>
             </div>
-            <div class="status-pills">
+            <div class="status-pills mt-16">
                 @foreach ($statusOptions as $status => $label)
                     <a class="status-pill {{ $filters['status'] === $status ? 'active' : '' }}" href="{{ ($isStudent ? route('monitoring.mahasiswa') : route('monitoring.private')).'?'.http_build_query(array_merge(request()->except('status'), ['status' => $status])) }}">{{ $label }}</a>
                 @endforeach
-                <button class="btn btn-primary btn-sm ml-auto" type="submit"><i class="fa fa-search"></i> Terapkan</button>
+                <button class="btn btn-primary-600 btn-sm ms-auto" type="submit"><i class="ri-search-line"></i> Terapkan</button>
             </div>
         </form>
+        </div>
     </div>
 
-    <div class="monitor-panel">
-        <div class="monitor-panel-head">
-            <h2>Data Live</h2>
-            <span class="text-muted" id="lastSync">Sinkronisasi awal</span>
+    <div class="card shadow-1 radius-12 bg-base monitor-panel">
+        <div class="card-header border-bottom bg-base py-16 px-24 d-flex align-items-center justify-content-between monitor-panel-head">
+            <h6 class="text-lg fw-semibold mb-0">Data Live</h6>
+            <span class="text-sm text-secondary-light" id="lastSync">Sinkronisasi awal</span>
         </div>
+        <div class="card-body p-20">
         <div class="monitor-toolbar">
             <div>
                 <strong id="visibleCount">{{ number_format($resultRows->count()) }}</strong>
-                <span class="text-muted">baris tampil</span>
+                <span class="text-secondary-light">baris tampil</span>
             </div>
             <button class="sound-btn" type="button" id="soundToggle" title="Suara notifikasi" aria-label="Suara notifikasi"><i class="fa fa-volume-off"></i></button>
         </div>
         <div class="monitor-list" id="monitorRows"></div>
+        </div>
     </div>
 </div>
 @endsection
