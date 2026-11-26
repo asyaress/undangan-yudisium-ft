@@ -29,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => EnsureAdmin::class,
             'mobile' => AuthenticateMobileAdmin::class,
+            'admin.period' => \App\Http\Middleware\RememberAdminPeriod::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -38,7 +38,9 @@ Route::post('/logout', [AuthController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
 
-Route::middleware(['auth', 'admin'])->group(function () {
+Route::middleware(['auth', 'admin', 'admin.period'])->group(function () {
+    Route::post('/admin/event-context', [AdminController::class, 'switchPeriod'])->name('admin.event-context');
+
     Route::redirect('/monitoring', '/monitoring/mahasiswa')->name('monitoring.index');
     Route::get('/monitoring/mahasiswa', [MonitoringController::class, 'mahasiswa'])->name('monitoring.mahasiswa');
     Route::get('/monitoring/private', [MonitoringController::class, 'private'])->name('monitoring.private');

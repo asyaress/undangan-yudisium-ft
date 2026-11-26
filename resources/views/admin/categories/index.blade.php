@@ -1,233 +1,223 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Kategori Undangan')
-@section('breadcrumb_parent', 'Kelola Data')
-@section('breadcrumb_active', 'Kategori Undangan')
+@section('title', 'Kategori & Teks Undangan')
+@section('breadcrumb_parent', 'Persiapan Acara')
+@section('breadcrumb_active', 'Kategori & Teks Undangan')
+@section('page_subtitle', 'Setiap kategori punya teks undangan dan cara buka sendiri. Klik nama kategori untuk mengubah teksnya.')
 
 @section('page_actions')
     @if ($selectedPeriod)
-        <a class="btn btn-primary" href="{{ route('admin.categories.create', ['period_id' => $selectedPeriod->id]) }}">
-            <i class="fa fa-plus"></i> Tambah Kategori
+        <a class="btn btn-primary-600 d-flex align-items-center gap-2" href="{{ route('admin.categories.create', ['period_id' => $selectedPeriod->id]) }}">
+            <i class="ri-add-large-line text-md"></i>
+            Tambah Kategori
         </a>
     @endif
 @endsection
 
-@push('head')
-    <link rel="stylesheet" href="{{ asset('assets-template/assets/vendor/jquery-datatable/dataTables.bootstrap4.min.css') }}">
-    <style>
-        .category-context {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) auto;
-            gap: 12px;
-            align-items: end;
-        }
-
-        .categories-table-card table.dataTable {
-            border-collapse: collapse !important;
-        }
-
-        .categories-table-card thead th {
-            border-bottom: 1px solid #e5e7eb !important;
-            color: #6b7280;
-            font-size: 11px;
-            font-weight: 800;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-        }
-
-        .category-title {
-            color: #111827;
-            font-weight: 800;
-            line-height: 1.35;
-        }
-
-        .category-muted,
-        .category-link {
-            color: #6b7280;
-            font-size: 12px;
-            line-height: 1.5;
-        }
-
-        .category-link {
-            display: block;
-            max-width: 380px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .category-actions,
-        .category-badges {
-            display: flex;
-            gap: 8px;
-            justify-content: flex-end;
-            flex-wrap: wrap;
-        }
-
-        .order-note {
-            margin-top: 8px;
-            color: #6b7280;
-            font-size: 12px;
-            line-height: 1.6;
-        }
-
-        @media (max-width: 768px) {
-            .category-context {
-                grid-template-columns: 1fr;
-            }
-
-            .category-context .btn {
-                width: 100%;
-            }
-        }
-    </style>
-@endpush
-
 @section('content')
 @include('layouts.partials.block-header')
 
-<div class="row clearfix">
-    <div class="col-lg-12">
-        <div class="card">
-            <div class="header"><h2>Konteks Event</h2></div>
-            <div class="card-body py-3">
-                <form method="get" action="{{ route('admin.categories.index') }}" class="category-context">
-                    <div class="form-group mb-0">
-                        <label>Pilih Event Yudisium</label>
-                        <select class="form-control" name="period_id" onchange="this.form.submit()">
-                            @foreach ($periods as $period)
-                                <option value="{{ $period->id }}" @selected($selectedPeriodId == $period->id)>
-                                    {{ $period->name }}{{ $period->is_active ? ' - aktif' : '' }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <div class="order-note">Urutan menentukan posisi kategori di daftar/dropdown undangan. Kategori baru otomatis ditempatkan paling bawah.</div>
-                    </div>
-                    @if ($selectedPeriod)
-                        <a class="btn btn-outline-secondary" href="{{ route('undangan.show', $selectedPeriod->slug) }}" target="_blank" rel="noopener">
-                            <i class="fa fa-eye"></i> Preview Event
-                        </a>
-                    @endif
-                </form>
-            </div>
-        </div>
-    </div>
-</div>
+@include('admin.partials.period-context', [
+    'periods' => $periods,
+    'selectedId' => $selectedPeriodId,
+    'action' => route('admin.categories.index'),
+    'previewUrl' => $selectedPeriod ? route('undangan.show', $selectedPeriod->slug) : null,
+    'hint' => 'Urutan menentukan posisi di pilihan undangan.',
+])
 
 @if (! $selectedPeriod)
-    <div class="row clearfix">
-        <div class="col-lg-12">
-            <div class="alert alert-warning mb-0">Buat event yudisium terlebih dahulu sebelum menambahkan kategori undangan.</div>
+    <div class="card shadow-1 radius-8">
+        <div class="card-body p-0">
+            @include('admin.partials.empty-state', [
+                'icon' => 'ri-calendar-event-line',
+                'title' => 'Belum ada event',
+                'text' => 'Buat event yudisium dulu, baru bisa menambah kategori undangan.',
+                'ctaUrl' => route('admin.events.create'),
+                'ctaLabel' => 'Buat Event',
+            ])
         </div>
     </div>
 @else
-    <div class="row clearfix">
-        <div class="col-lg-12">
-            <div class="card categories-table-card">
-                <div class="header">
-                    <h2>Daftar Kategori</h2>
-                    <ul class="header-dropdown">
-                        <li><span class="badge badge-info">{{ $categories->count() }} kategori</span></li>
-                    </ul>
-                </div>
-                <div class="card-body py-3">
-                    <div class="table-responsive">
-                        <table class="table table-hover mb-0" id="categoriesTable">
-                            <thead>
-                                <tr>
-                                    <th>Urutan</th>
-                                    <th>Kategori</th>
-                                    <th>Akses</th>
-                                    <th>Konfirmasi</th>
-                                    <th>Link</th>
-                                    <th class="text-right">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($categories as $category)
-                                    @php
-                                        $categoryInviteUrl = route('home', ['event' => $selectedPeriod->slug, 'to' => $category->slug]);
-                                        $categoryShareUrl = $category->usesPrivateAccess()
-                                            ? $categoryInviteUrl.'&ref=TOKEN_UNIK'
-                                            : $categoryInviteUrl;
-                                        $categoryLinkId = 'category-link-'.$category->id;
-                                    @endphp
-                                    <tr>
-                                        <td>{{ $category->sort_order ?: $loop->iteration }}</td>
-                                        <td>
-                                            <div class="category-title">{{ $category->title }}</div>
-                                            <div class="category-muted">{{ $category->recipient_label }}</div>
-                                            <div class="category-muted">Slug otomatis: {{ $category->slug }}</div>
-                                        </td>
-                                        <td>
-                                            <span class="badge {{ $category->usesPrivateAccess() ? 'badge-warning' : 'badge-info' }}">
-                                                {{ $category->access_mode_label }}
-                                            </span>
-                                        </td>
-                                        <td>
-                                            <span class="badge {{ $category->requiresRsvp() ? 'badge-success' : 'badge-secondary' }}">
-                                                {{ $category->requiresRsvp() ? 'Aktif' : 'Nonaktif' }}
-                                            </span>
-                                        </td>
-                                        <td>
-                                            <span id="{{ $categoryLinkId }}" class="category-link">{{ $categoryShareUrl }}</span>
-                                        </td>
-                                        <td class="text-right">
-                                            <div class="category-actions">
-                                                @unless ($category->usesPrivateAccess())
-                                                    <a class="btn btn-outline-secondary btn-sm" href="{{ $categoryInviteUrl }}" target="_blank" rel="noopener">
-                                                        <i class="fa fa-eye"></i>
-                                                    </a>
-                                                @endunless
-                                                <button class="btn btn-outline-secondary btn-sm" type="button" data-copy="{{ $categoryLinkId }}">
-                                                    <i class="fa fa-copy"></i>
-                                                </button>
-                                                <a class="btn btn-primary btn-sm" href="{{ route('admin.categories.edit', $category) }}">
-                                                    <i class="fa fa-pencil"></i> Edit
-                                                </a>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
+    <div class="row gy-4 mb-24">
+        <div class="col-sm-6 col-xl-3">
+            <div class="card shadow-1 radius-8 h-100">
+                <div class="card-body p-20">
+                    <p class="text-sm text-secondary-light mb-8">Total kategori</p>
+                    <h5 class="mb-0">{{ number_format($categories->count()) }}</h5>
                 </div>
             </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card shadow-1 radius-8 h-100">
+                <div class="card-body p-20">
+                    <p class="text-sm text-secondary-light mb-8">Punya daftar tamu</p>
+                    <h5 class="mb-0">{{ number_format($categories->filter->usesRecipientDataAccess()->count()) }}</h5>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card shadow-1 radius-8 h-100">
+                <div class="card-body p-20">
+                    <p class="text-sm text-secondary-light mb-8">Satu link bersama</p>
+                    <h5 class="mb-0">{{ number_format($categories->reject->usesPrivateAccess()->count()) }}</h5>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card shadow-1 radius-8 h-100">
+                <div class="card-body p-20">
+                    <p class="text-sm text-secondary-light mb-8">Minta konfirmasi hadir</p>
+                    <h5 class="mb-0">{{ number_format($categories->filter->requiresRsvp()->count()) }}</h5>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-1 radius-8 admin-table-card">
+        <div class="card-body p-0">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-16 px-20 py-16 border-bottom border-neutral-200">
+                <div>
+                    <h6 class="fw-semibold mb-0">Daftar Kategori</h6>
+                    <p class="admin-muted mb-0 mt-4">{{ $selectedPeriod->name }}</p>
+                </div>
+                <span class="admin-chip admin-chip--info">{{ $categories->count() }} kategori</span>
+            </div>
+
+            @if ($categories->isEmpty())
+                @include('admin.partials.empty-state', [
+                    'icon' => 'ri-price-tag-3-line',
+                    'title' => 'Belum ada kategori',
+                    'text' => 'Tambah kategori agar undangan publik/private punya jalur yang jelas.',
+                    'ctaUrl' => route('admin.categories.create', ['period_id' => $selectedPeriod->id]),
+                    'ctaLabel' => 'Tambah Kategori',
+                ])
+            @else
+                <div class="table-responsive">
+                    <table class="table bordered-table mb-0" id="categoriesTable">
+                        <thead>
+                            <tr>
+                                <th scope="col">Urutan</th>
+                                <th scope="col">Kategori</th>
+                                <th scope="col">Akses</th>
+                                <th scope="col">Konfirmasi</th>
+                                <th scope="col">Data penerima</th>
+                                <th scope="col" class="text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($categories as $category)
+                                @php
+                                    $categoryInviteUrl = route('home', ['event' => $selectedPeriod->slug, 'to' => $category->slug]);
+                                    $categoryShareUrl = $category->usesPrivateAccess()
+                                        ? $categoryInviteUrl.'&ref=TOKEN_UNIK'
+                                        : $categoryInviteUrl;
+                                    $categoryLinkId = 'category-link-'.$category->id;
+                                @endphp
+                                <tr>
+                                    <td>
+                                        <span class="fw-semibold text-primary-light">{{ $category->sort_order ?: $loop->iteration }}</span>
+                                    </td>
+                                    @php
+                                        $accessInfo = match ($category->access_mode) {
+                                            \App\Models\InvitationCategory::ACCESS_NIM => ['Masuk dengan NIM', 'Satu link, mahasiswa mengetik NIM'],
+                                            \App\Models\InvitationCategory::ACCESS_NIP => ['Masuk dengan NIP', 'Satu link, tamu mengetik NIP'],
+                                            \App\Models\InvitationCategory::ACCESS_NAME => ['Masuk dengan nama', 'Satu link, tamu mencari namanya'],
+                                            \App\Models\InvitationCategory::ACCESS_PUBLIC => ['Terbuka untuk umum', 'Siapa pun dengan link bisa membuka'],
+                                            default => ['Link pribadi per tamu', 'Setiap tamu mendapat link sendiri'],
+                                        };
+                                        $hasGuestList = $category->usesRecipientDataAccess();
+                                    @endphp
+                                    <td>
+                                        <a href="{{ route('admin.categories.edit', $category) }}" class="admin-title d-block hover-text-primary">{{ $category->title }}</a>
+                                        <div class="admin-muted">Sapaan: {{ $category->recipient_label }}</div>
+                                    </td>
+                                    <td>
+                                        <span class="admin-chip {{ $category->usesPrivateAccess() ? 'admin-chip--warn' : 'admin-chip--info' }}">
+                                            {{ $accessInfo[0] }}
+                                        </span>
+                                        <div class="admin-muted mt-4">{{ $accessInfo[1] }}</div>
+                                    </td>
+                                    <td>
+                                        <span class="admin-chip {{ $category->requiresRsvp() ? 'admin-chip--ok' : 'admin-chip--mute' }}">
+                                            {{ $category->requiresRsvp() ? 'Diminta' : 'Tidak diminta' }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span id="{{ $categoryLinkId }}" class="d-none">{{ $categoryShareUrl }}</span>
+                                        @if ($hasGuestList)
+                                            <a href="{{ route('admin.recipients.index', ['categorySlug' => $category->slug, 'period_id' => $selectedPeriod->id]) }}" class="btn btn-sm btn-outline-primary-600 d-inline-flex align-items-center gap-1 text-nowrap">
+                                                <i class="ri-team-line"></i> Daftar tamu
+                                            </a>
+                                        @elseif ($category->usesNimAccess())
+                                            <a href="{{ route('admin.participants.index') }}" class="btn btn-sm btn-outline-primary-600 d-inline-flex align-items-center gap-1 text-nowrap">
+                                                <i class="ri-graduation-cap-line"></i> Data mahasiswa
+                                            </a>
+                                        @else
+                                            <span class="admin-muted">Tanpa daftar tamu</span>
+                                        @endif
+                                    </td>
+                                    <td class="text-center">
+                                        <div class="dropdown admin-action-menu d-inline-block">
+                                            <button type="button" class="dropdown-toggle" data-bs-toggle="dropdown" aria-label="Aksi kategori">
+                                                <iconify-icon icon="tabler:dots-vertical" class="text-xl"></iconify-icon>
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end border p-12">
+                                                @unless ($category->usesPrivateAccess())
+                                                    <li>
+                                                        <a class="dropdown-item rounded text-secondary-light bg-hover-neutral-200 py-6 d-flex align-items-center gap-2" href="{{ $categoryInviteUrl }}" target="_blank" rel="noopener">
+                                                            <i class="ri-eye-line"></i> Preview
+                                                        </a>
+                                                    </li>
+                                                @endunless
+                                                <li>
+                                                    <button class="dropdown-item rounded text-secondary-light bg-hover-neutral-200 py-6 d-flex align-items-center gap-2" type="button" data-copy="{{ $categoryLinkId }}">
+                                                        <i class="ri-file-copy-line"></i> Salin link
+                                                    </button>
+                                                </li>
+                                                @if ($category->usesPrivateAccess())
+                                                    <li>
+                                                        <a class="dropdown-item rounded text-secondary-light bg-hover-neutral-200 py-6 d-flex align-items-center gap-2" href="{{ route('admin.recipients.index', ['categorySlug' => $category->slug, 'period_id' => $selectedPeriod->id]) }}">
+                                                            <i class="ri-group-line"></i> Kelola penerima
+                                                        </a>
+                                                    </li>
+                                                @endif
+                                                <li>
+                                                    <a class="dropdown-item rounded text-secondary-light bg-hover-neutral-200 py-6 d-flex align-items-center gap-2" href="{{ route('admin.categories.edit', $category) }}">
+                                                        <i class="ri-edit-2-line"></i> Ubah teks &amp; pengaturan
+                                                    </a>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
         </div>
     </div>
 @endif
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('assets-template/assets/bundles/datatablescripts.bundle.js') }}"></script>
-    <script src="{{ asset('assets-template/assets/vendor/jquery-datatable/dataTables.bootstrap4.min.js') }}"></script>
     @include('admin.partials.copy-script')
     <script>
         $(function () {
             var table = $('#categoriesTable');
             if (!table.length) return;
-
             table.DataTable({
                 pageLength: 10,
                 order: [[0, 'asc']],
                 language: {
                     search: 'Cari:',
-                    lengthMenu: 'Tampilkan _MENU_ kategori',
-                    info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ kategori',
+                    lengthMenu: 'Tampilkan _MENU_',
+                    info: '_START_–_END_ dari _TOTAL_ kategori',
                     infoEmpty: 'Belum ada kategori',
-                    infoFiltered: '(difilter dari _MAX_ kategori)',
-                    zeroRecords: 'Kategori tidak ditemukan',
-                    paginate: {
-                        first: 'Pertama',
-                        last: 'Terakhir',
-                        next: 'Berikutnya',
-                        previous: 'Sebelumnya'
-                    }
+                    zeroRecords: 'Tidak ditemukan',
+                    paginate: { previous: 'Sebelumnya', next: 'Berikutnya' }
                 },
-                columnDefs: [
-                    { orderable: false, targets: [4, 5] }
-                ]
+                columnDefs: [{ orderable: false, targets: [4, 5] }]
             });
         });
     </script>

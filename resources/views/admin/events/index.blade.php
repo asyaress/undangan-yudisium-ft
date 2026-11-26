@@ -1,219 +1,231 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Event Yudisium')
-@section('breadcrumb_parent', 'Kelola Data')
-@section('breadcrumb_active', 'Event Yudisium')
+@section('title', 'Semua Event')
+@section('breadcrumb_parent', 'Pengaturan')
+@section('breadcrumb_active', 'Semua Event')
+@section('page_subtitle', 'Daftar seluruh periode yudisium. Tekan tombol Kelola untuk berpindah ke event lain.')
 
 @section('page_actions')
-    <a class="btn btn-primary" href="{{ route('admin.events.create') }}">
-        <i class="fa fa-plus"></i> Tambah Event
+    <a class="btn btn-primary-600 d-flex align-items-center gap-2" href="{{ route('admin.events.create') }}">
+        <i class="ri-add-large-line text-md"></i>
+        Buat Event Baru
     </a>
 @endsection
-
-@push('head')
-    <link rel="stylesheet" href="{{ asset('assets-template/assets/vendor/jquery-datatable/dataTables.bootstrap4.min.css') }}">
-    <style>
-        .events-table-card .dataTables_wrapper .row:first-child,
-        .events-table-card .dataTables_wrapper .row:last-child {
-            align-items: center;
-        }
-
-        .events-table-card table.dataTable {
-            border-collapse: collapse !important;
-        }
-
-        .events-table-card thead th {
-            border-bottom: 1px solid #e5e7eb !important;
-            color: #6b7280;
-            font-size: 11px;
-            font-weight: 800;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-        }
-
-        .event-title {
-            color: #111827;
-            font-weight: 800;
-            line-height: 1.35;
-        }
-
-        .event-subtitle,
-        .event-link {
-            color: #6b7280;
-            font-size: 12px;
-            line-height: 1.5;
-        }
-
-        .event-link {
-            display: block;
-            max-width: 360px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .metric-stack {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-        .metric-pill {
-            min-width: 72px;
-            padding: 8px 10px;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            background: #fff;
-        }
-
-        .metric-pill span {
-            display: block;
-            color: #6b7280;
-            font-size: 10px;
-            font-weight: 800;
-            letter-spacing: 0.06em;
-            text-transform: uppercase;
-        }
-
-        .metric-pill strong {
-            display: block;
-            color: #111827;
-            font-size: 18px;
-            line-height: 1.15;
-        }
-
-        .event-actions {
-            display: flex;
-            gap: 8px;
-            justify-content: flex-end;
-            flex-wrap: wrap;
-        }
-
-        .event-status {
-            display: flex;
-            gap: 6px;
-            flex-wrap: wrap;
-        }
-    </style>
-@endpush
 
 @section('content')
 @include('layouts.partials.block-header')
 
-<div class="row clearfix">
-    <div class="col-lg-12">
-        <div class="card events-table-card">
-            <div class="header">
-                <h2>Daftar Event</h2>
-                <ul class="header-dropdown">
-                    <li><span class="badge badge-info">{{ $periods->count() }} event</span></li>
-                </ul>
-            </div>
-            <div class="card-body py-3">
-                <div class="table-responsive">
-                    <table class="table table-hover mb-0" id="eventsTable">
-                        <thead>
-                            <tr>
-                                <th>Event</th>
-                                <th>Jadwal & Lokasi</th>
-                                <th>Status</th>
-                                <th>Statistik</th>
-                                <th>Link</th>
-                                <th class="text-right">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($periods as $period)
-                                @php
-                                    $invitationLinkId = 'invitation-link-'.$period->id;
-                                    $checkinLinkId = 'checkin-link-'.$period->id;
-                                    $invitationUrl = route('undangan.show', ['slug' => $period->slug, 'to' => 'yudisiawan', 'preview' => 'open']);
-                                    $checkinUrl = route('checkin.form', ['slug' => $period->slug]);
-                                    $attendingCount = $period->participant_attending_count + $period->recipient_attending_count;
-                                @endphp
-                                <tr>
-                                    <td>
-                                        <div class="event-title">{{ $period->archive_title }}</div>
-                                        <div class="event-subtitle">{{ $period->slug }}</div>
-                                    </td>
-                                    <td>
-                                        <div>{{ $period->event_date?->translatedFormat('d F Y') ?: 'Tanggal belum diatur' }}</div>
-                                        <div class="event-subtitle">{{ $period->location ?: 'Lokasi belum diatur' }}</div>
-                                    </td>
-                                    <td>
-                                        <div class="event-status">
-                                            <span class="badge {{ $period->is_active ? 'badge-success' : 'badge-warning' }}">
-                                                {{ $period->is_active ? 'Aktif' : 'Arsip' }}
-                                            </span>
-                                            <span class="badge {{ $period->is_published ? 'badge-info' : 'badge-secondary' }}">
-                                                {{ $period->is_published ? 'Publik' : 'Private' }}
-                                            </span>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <div class="metric-stack">
-                                            <div class="metric-pill"><span>Yudisiawan</span><strong>{{ number_format($period->participants_count) }}</strong></div>
-                                            <div class="metric-pill"><span>Private</span><strong>{{ number_format($period->recipients_count) }}</strong></div>
-                                            <div class="metric-pill"><span>Hadir</span><strong>{{ number_format($attendingCount) }}</strong></div>
-                                        </div>
-                                    </td>
-                                    <td>
-                                        <span id="{{ $invitationLinkId }}" class="event-link">{{ $invitationUrl }}</span>
-                                        <span id="{{ $checkinLinkId }}" class="event-link">{{ $checkinUrl }}</span>
-                                    </td>
-                                    <td class="text-right">
-                                        <div class="event-actions">
-                                            <a class="btn btn-outline-secondary btn-sm" href="{{ $invitationUrl }}" target="_blank" rel="noopener">
-                                                <i class="fa fa-eye"></i>
-                                            </a>
-                                            <button class="btn btn-outline-secondary btn-sm" type="button" data-copy="{{ $invitationLinkId }}">
-                                                <i class="fa fa-copy"></i>
-                                            </button>
-                                            <button class="btn btn-outline-secondary btn-sm" type="button" data-copy="{{ $checkinLinkId }}">
-                                                <i class="fa fa-check-square-o"></i>
-                                            </button>
-                                            <a class="btn btn-primary btn-sm" href="{{ route('admin.events.edit', $period) }}">
-                                                <i class="fa fa-pencil"></i> Edit
-                                            </a>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+@php
+    $activeCount = $periods->where('is_active', true)->count();
+    $publishedCount = $periods->where('is_published', true)->count();
+@endphp
+
+<div class="row gy-4 mb-24">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card shadow-1 radius-8 gradient-bg-end-1 h-100">
+            <div class="card-body p-20">
+                <div class="d-flex align-items-center gap-3 mb-12">
+                    <div class="w-44-px h-44-px bg-warning-600 rounded-circle d-flex justify-content-center align-items-center">
+                        <img src="{{ asset('edudash/images/icons/dashboard-icon1.png') }}" alt="">
+                    </div>
+                    <p class="fw-medium text-primary-light mb-0">Total Event</p>
                 </div>
+                <h6 class="mb-0">{{ number_format($periods->count()) }}</h6>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card shadow-1 radius-8 gradient-bg-end-5 h-100">
+            <div class="card-body p-20">
+                <div class="d-flex align-items-center gap-3 mb-12">
+                    <div class="w-44-px h-44-px bg-success-600 rounded-circle d-flex justify-content-center align-items-center">
+                        <img src="{{ asset('edudash/images/icons/dashboard-icon5.png') }}" alt="">
+                    </div>
+                    <p class="fw-medium text-primary-light mb-0">Aktif</p>
+                </div>
+                <h6 class="mb-0">{{ number_format($activeCount) }}</h6>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card shadow-1 radius-8 gradient-bg-end-2 h-100">
+            <div class="card-body p-20">
+                <div class="d-flex align-items-center gap-3 mb-12">
+                    <div class="w-44-px h-44-px bg-blue-600 rounded-circle d-flex justify-content-center align-items-center">
+                        <img src="{{ asset('edudash/images/icons/dashboard-icon2.png') }}" alt="">
+                    </div>
+                    <p class="fw-medium text-primary-light mb-0">Publik</p>
+                </div>
+                <h6 class="mb-0">{{ number_format($publishedCount) }}</h6>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card shadow-1 radius-8 gradient-bg-end-4 h-100">
+            <div class="card-body p-20">
+                <div class="d-flex align-items-center gap-3 mb-12">
+                    <div class="w-44-px h-44-px bg-primary-600 rounded-circle d-flex justify-content-center align-items-center">
+                        <img src="{{ asset('edudash/images/icons/dashboard-icon4.png') }}" alt="">
+                    </div>
+                    <p class="fw-medium text-primary-light mb-0">Arsip</p>
+                </div>
+                <h6 class="mb-0">{{ number_format(max(0, $periods->count() - $activeCount)) }}</h6>
             </div>
         </div>
     </div>
 </div>
+
+<div class="card shadow-1 radius-8 admin-table-card">
+    <div class="card-body p-0">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-16 px-20 py-16 border-bottom border-neutral-200">
+            <div>
+                <h6 class="fw-semibold mb-0">Daftar Event</h6>
+                <p class="admin-muted mb-0 mt-4">Event yang sedang dikelola ditandai. Hanya satu event yang aktif untuk tamu.</p>
+            </div>
+        </div>
+
+        @if ($periods->isEmpty())
+            @include('admin.partials.empty-state', [
+                'icon' => 'ri-calendar-event-line',
+                'title' => 'Belum ada event',
+                'text' => 'Buat event pertama untuk mulai mengelola mahasiswa dan undangan.',
+                'ctaUrl' => route('admin.events.create'),
+                'ctaLabel' => 'Tambah Event',
+            ])
+        @else
+            <div class="table-responsive">
+                <table class="table bordered-table mb-0 ws-wrap-table" id="eventsTable">
+                    <thead>
+                        <tr>
+                            <th>Event</th>
+                            <th>Jadwal & Lokasi</th>
+                            <th>Status</th>
+                            <th>Statistik</th>
+                            <th class="text-end">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach ($periods as $period)
+                            @php
+                                $invitationLinkId = 'invitation-link-'.$period->id;
+                                $checkinLinkId = 'checkin-link-'.$period->id;
+                                $invitationUrl = route('undangan.show', ['slug' => $period->slug, 'to' => 'yudisiawan', 'preview' => 'open']);
+                                $checkinUrl = route('checkin.form', ['slug' => $period->slug]);
+                                $attendingCount = $period->participant_attending_count + $period->recipient_attending_count;
+                            @endphp
+                            @php $isCurrent = ($currentPeriod?->id ?? null) === $period->id; @endphp
+                            <tr class="{{ $isCurrent ? 'is-current-event' : '' }}">
+                                <td>
+                                    <div class="admin-title">{{ $period->archive_title }}</div>
+                                    @if ($isCurrent)
+                                        <span class="admin-chip admin-chip--info mt-4"><i class="ri-focus-3-line"></i> Sedang dikelola</span>
+                                    @endif
+                                    <span id="{{ $invitationLinkId }}" class="d-none">{{ $invitationUrl }}</span>
+                                    <span id="{{ $checkinLinkId }}" class="d-none">{{ $checkinUrl }}</span>
+                                </td>
+                                <td>
+                                    <div class="fw-medium text-primary-light">{{ $period->event_date?->copy()->locale('id')->translatedFormat('d F Y') ?: 'Tanggal belum diatur' }}</div>
+                                    <div class="admin-muted">{{ $period->location ?: 'Lokasi belum diatur' }}</div>
+                                </td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <span class="admin-chip {{ $period->is_active ? 'admin-chip--ok' : 'admin-chip--warn' }}">
+                                            {{ $period->is_active ? 'Aktif' : 'Arsip' }}
+                                        </span>
+                                        <span class="admin-chip {{ $period->is_published ? 'admin-chip--info' : 'admin-chip--mute' }}">
+                                            {{ $period->is_published ? 'Publik' : 'Private' }}
+                                        </span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <div class="admin-metric"><span>Yudisiawan</span><strong>{{ number_format($period->participants_count) }}</strong></div>
+                                        <div class="admin-metric"><span>Tamu</span><strong>{{ number_format($period->recipients_count) }}</strong></div>
+                                        <div class="admin-metric"><span>Hadir</span><strong>{{ number_format($attendingCount) }}</strong></div>
+                                    </div>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    @unless ($isCurrent)
+                                        <form method="post" action="{{ route('admin.event-context') }}" class="d-inline">
+                                            @csrf
+                                            <input type="hidden" name="period_id" value="{{ $period->id }}">
+                                            <input type="hidden" name="redirect" value="{{ route('admin.dashboard') }}">
+                                            <button type="submit" class="btn btn-sm btn-primary-600">Kelola</button>
+                                        </form>
+                                    @endunless
+                                    <div class="dropdown admin-action-menu d-inline-block">
+                                        <button type="button" class="dropdown-toggle" data-bs-toggle="dropdown" aria-label="Aksi event">
+                                            <iconify-icon icon="tabler:dots-vertical" class="text-xl"></iconify-icon>
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end border p-12">
+                                            <li>
+                                                <a class="dropdown-item rounded text-secondary-light bg-hover-neutral-200 py-6 d-flex align-items-center gap-2" href="{{ $invitationUrl }}" target="_blank" rel="noopener">
+                                                    <i class="ri-eye-line"></i> Preview undangan
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <button class="dropdown-item rounded text-secondary-light bg-hover-neutral-200 py-6 d-flex align-items-center gap-2" type="button" data-copy="{{ $invitationLinkId }}">
+                                                    <i class="ri-file-copy-line"></i> Salin link undangan
+                                                </button>
+                                            </li>
+                                            <li>
+                                                <button class="dropdown-item rounded text-secondary-light bg-hover-neutral-200 py-6 d-flex align-items-center gap-2" type="button" data-copy="{{ $checkinLinkId }}">
+                                                    <i class="ri-qr-scan-2-line"></i> Salin link check-in
+                                                </button>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item rounded text-secondary-light bg-hover-neutral-200 py-6 d-flex align-items-center gap-2" href="{{ route('admin.participants.index', ['period_id' => $period->id]) }}">
+                                                    <i class="ri-graduation-cap-line"></i> Mahasiswa
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item rounded text-secondary-light bg-hover-neutral-200 py-6 d-flex align-items-center gap-2" href="{{ route('admin.categories.index', ['period_id' => $period->id]) }}">
+                                                    <i class="ri-price-tag-3-line"></i> Kategori
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item rounded text-secondary-light bg-hover-neutral-200 py-6 d-flex align-items-center gap-2" href="{{ route('admin.events.edit', $period) }}">
+                                                    <i class="ri-edit-2-line"></i> Ubah info &amp; jadwal
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+    </div>
+</div>
 @endsection
 
+@push('head')
+<style>
+    #eventsTable tr.is-current-event > td { background: var(--primary-50); }
+    [data-theme=dark] #eventsTable tr.is-current-event > td { background: rgba(37,161,148,.12); }
+</style>
+@endpush
+
 @push('scripts')
-    <script src="{{ asset('assets-template/assets/bundles/datatablescripts.bundle.js') }}"></script>
-    <script src="{{ asset('assets-template/assets/vendor/jquery-datatable/dataTables.bootstrap4.min.js') }}"></script>
     @include('admin.partials.copy-script')
     <script>
         $(function () {
+            if (!$('#eventsTable').length) return;
             $('#eventsTable').DataTable({
                 pageLength: 10,
-                order: [[0, 'asc']],
+                autoWidth: false,
+                order: [],
                 language: {
                     search: 'Cari:',
-                    lengthMenu: 'Tampilkan _MENU_ event',
-                    info: 'Menampilkan _START_ sampai _END_ dari _TOTAL_ event',
+                    lengthMenu: 'Tampilkan _MENU_',
+                    info: '_START_–_END_ dari _TOTAL_ event',
                     infoEmpty: 'Belum ada event',
-                    infoFiltered: '(difilter dari _MAX_ event)',
-                    zeroRecords: 'Event tidak ditemukan',
-                    paginate: {
-                        first: 'Pertama',
-                        last: 'Terakhir',
-                        next: 'Berikutnya',
-                        previous: 'Sebelumnya'
-                    }
+                    zeroRecords: 'Tidak ditemukan',
+                    paginate: { previous: 'Sebelumnya', next: 'Berikutnya' }
                 },
-                columnDefs: [
-                    { orderable: false, targets: [3, 4, 5] }
-                ]
+                columnDefs: [{ orderable: false, targets: [3, 4] }]
             });
         });
     </script>

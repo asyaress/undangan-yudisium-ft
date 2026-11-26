@@ -12,17 +12,17 @@
 
     .admin-stat {
         padding: 16px 18px;
-        border-radius: 16px;
-        border: 1px solid var(--line);
-        background: rgba(255, 255, 255, 0.92);
+        border-radius: 12px;
+        border: 1px solid var(--line, #e5e7eb);
+        background: #fff;
     }
 
     .admin-stat__label {
         font-size: 11px;
-        font-weight: 800;
-        letter-spacing: 0.1em;
+        font-weight: 700;
+        letter-spacing: 0.08em;
         text-transform: uppercase;
-        color: var(--muted);
+        color: var(--muted, #6b7280);
     }
 
     .admin-stat__value {
@@ -30,7 +30,7 @@
         font-size: 28px;
         line-height: 1;
         letter-spacing: -0.04em;
-        font-weight: 800;
+        font-weight: 700;
         color: #111827;
     }
 
@@ -45,9 +45,9 @@
         gap: 6px;
         padding: 18px;
         min-height: 44px;
-        border-radius: 16px;
-        border: 1px solid var(--line);
-        background: rgba(255, 255, 255, 0.92);
+        border-radius: 12px;
+        border: 1px solid var(--line, #e5e7eb);
+        background: #fff;
         color: inherit;
         transition: border-color 0.18s ease, transform 100ms ease-out;
     }
@@ -56,7 +56,7 @@
     .admin-nav-card:focus {
         text-decoration: none;
         color: inherit;
-        border-color: rgba(217, 119, 6, 0.35);
+        border-color: rgba(37, 161, 148, 0.4);
     }
 
     .admin-nav-card:active {
@@ -69,14 +69,14 @@
     }
 
     .admin-nav-card span {
-        color: var(--muted);
+        color: var(--muted, #6b7280);
         font-size: 12px;
     }
 
     .admin-panel {
-        border: 1px solid var(--line);
-        border-radius: 16px;
-        background: rgba(255, 255, 255, 0.96);
+        border: 1px solid var(--line, #e5e7eb);
+        border-radius: 12px;
+        background: #fff;
         overflow: hidden;
     }
 
@@ -87,7 +87,7 @@
         gap: 12px;
         flex-wrap: wrap;
         padding: 18px 20px;
-        border-bottom: 1px solid var(--line);
+        border-bottom: 1px solid var(--line, #e5e7eb);
     }
 
     .admin-panel__head h2 {
@@ -119,8 +119,8 @@
     }
 
     .admin-row {
-        border: 1px solid var(--line);
-        border-radius: 14px;
+        border: 1px solid var(--line, #e5e7eb);
+        border-radius: 12px;
         padding: 16px;
         background: #fff;
     }
@@ -142,7 +142,7 @@
 
     .admin-row__meta {
         margin: 4px 0 0;
-        color: var(--muted);
+        color: var(--muted, #6b7280);
         font-size: 12px;
     }
 
@@ -158,7 +158,7 @@
         min-height: 40px;
         padding: 0 12px;
         border: 1px solid rgba(15, 23, 42, 0.1);
-        border-radius: 12px;
+        border-radius: 10px;
         font-size: 12px;
         background: #f8fafc;
     }
@@ -181,17 +181,17 @@
     .admin-table th,
     .admin-table td {
         padding: 12px 14px;
-        border-bottom: 1px solid var(--line);
+        border-bottom: 1px solid var(--line, #e5e7eb);
         text-align: left;
         vertical-align: top;
     }
 
     .admin-table th {
         font-size: 11px;
-        font-weight: 800;
+        font-weight: 700;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        color: var(--muted);
+        color: var(--muted, #6b7280);
     }
 
     .admin-table tbody tr:last-child td {
@@ -201,65 +201,8 @@
     .admin-empty {
         padding: 24px;
         text-align: center;
-        color: var(--muted);
+        color: var(--muted, #6b7280);
         font-size: 13px;
-    }
-
-    .admin-pagination {
-        margin-top: 16px;
-    }
-
-    .admin-pagination nav {
-        display: flex;
-        justify-content: center;
-    }
-
-    .admin-pagination .pagination {
-        margin: 0;
-        flex-wrap: wrap;
-        gap: 6px;
-    }
-
-    .admin-pagination .page-item {
-        margin: 0;
-    }
-
-    .admin-pagination .page-link,
-    .admin-pagination .page-item span {
-        min-width: 34px;
-        height: 34px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 10px !important;
-        border: 1px solid #e5e7eb;
-        color: var(--text);
-        font-size: 12px;
-        font-weight: 700;
-        box-shadow: none;
-    }
-
-    .admin-pagination .page-link:hover {
-        color: var(--primary);
-        background: rgba(245, 83, 13, 0.08);
-        border-color: rgba(245, 83, 13, 0.18);
-    }
-
-    .admin-pagination .page-item.active .page-link {
-        background: var(--primary);
-        border-color: var(--primary);
-        color: #fff;
-    }
-
-    .admin-pagination .page-item.disabled .page-link,
-    .admin-pagination .page-item.disabled span {
-        color: var(--muted);
-        background: #f8fafc;
-    }
-
-    .admin-pagination svg {
-        width: 14px;
-        height: 14px;
     }
 
     @media (max-width: 1100px) {

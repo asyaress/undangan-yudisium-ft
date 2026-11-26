@@ -63,7 +63,25 @@ class AdminRecipientController extends Controller
                 ->implode("\n")
             : ($selectedPeriod ? route('home', ['event' => $selectedPeriod->slug, 'to' => $category->slug]) : '');
 
-        return view('admin.recipients.index', compact('category', 'recipients', 'periodId', 'search', 'rsvpFilter', 'stats', 'selectedPeriod', 'bulkLinks'));
+        $categoryTabs = InvitationCategory::query()
+            ->where('period_id', $periodId)
+            ->whereIn('access_mode', [
+                InvitationCategory::ACCESS_PRIVATE,
+                InvitationCategory::ACCESS_NIP,
+                InvitationCategory::ACCESS_NAME,
+            ])
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get(['id', 'slug', 'title', 'access_mode'])
+            ->map(fn (InvitationCategory $tab) => [
+                'slug' => $tab->slug,
+                'title' => $tab->title,
+                'count' => $tab->id === $category->id
+                    ? $stats['total']
+                    : $directory->visibleInCategoryQuery((int) $periodId, $tab->id)->count(),
+            ]);
+
+        return view('admin.recipients.index', compact('category', 'recipients', 'periodId', 'search', 'rsvpFilter', 'stats', 'selectedPeriod', 'bulkLinks', 'categoryTabs'));
     }
 
     public function create(Request $request, string $categorySlug): View

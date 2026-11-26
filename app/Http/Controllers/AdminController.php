@@ -6,6 +6,8 @@ use App\Models\InvitationCategory;
 use App\Models\InvitationRecipient;
 use App\Models\YudisiumParticipant;
 use App\Models\YudisiumPeriod;
+use App\Support\AdminContext;
+use App\Support\AdminDashboardCache;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,26 +16,132 @@ use Illuminate\View\View;
 
 class AdminController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $activePeriod = YudisiumPeriod::where('is_active', true)->latest('updated_at')->first();
+        $period = YudisiumPeriod::query()->find($request->integer('period_id'))
+            ?? YudisiumPeriod::where('is_active', true)->latest('updated_at')->first();
+
+        if (! $period) {
+            return view('admin.dashboard', ['period' => null]);
+        }
+
+        $students = AdminDashboardCache::participantStats($period->id);
+        $guestRow = InvitationRecipient::query()
+            ->where('period_id', $period->id)
+            ->toBase()
+            ->selectRaw("COUNT(*) as total, SUM(CASE WHEN rsvp_status = 'attending' THEN 1 ELSE 0 END) as attending, SUM(CASE WHEN rsvp_status IN ('declined', 'represented') THEN 1 ELSE 0 END) as other")
+            ->first();
+        $guests = [
+            'total' => (int) ($guestRow->total ?? 0),
+            'attending' => (int) ($guestRow->attending ?? 0),
+            'other' => (int) ($guestRow->other ?? 0),
+        ];
+
+        $categories = InvitationCategory::query()
+            ->where('period_id', $period->id)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+        $studentCategory = $categories->first(fn (InvitationCategory $category) => $category->usesNimAccess());
+        $guestCategories = $categories->filter(fn (InvitationCategory $category) => $category->usesRecipientDataAccess())->values();
+        $firstGuestCategory = $guestCategories->first();
+
+        $editUrl = route('admin.events.edit', $period);
+        $checklist = [
+            [
+                'title' => 'Info acara',
+                'text' => 'Tanggal, lokasi, dan penanda tangan undangan.',
+                'done' => $period->event_date && $period->location && $period->signer_name,
+                'url' => $editUrl,
+                'cta' => 'Lengkapi info',
+            ],
+            [
+                'title' => 'Kategori & teks undangan',
+                'text' => $categories->count().' kategori · teks pembuka dan penutup tiap kategori.',
+                'done' => $categories->isNotEmpty(),
+                'url' => route('admin.categories.index'),
+                'cta' => 'Atur kategori',
+            ],
+            [
+                'title' => 'Data mahasiswa',
+                'text' => number_format($students['total']).' yudisiawan terdaftar.',
+                'done' => $students['total'] > 0,
+                'url' => route('admin.participants.index', $students['total'] > 0 ? [] : ['tab' => 'import']),
+                'cta' => $students['total'] > 0 ? 'Lihat data' : 'Import Excel',
+            ],
+            [
+                'title' => 'Daftar tamu undangan',
+                'text' => number_format($guests['total']).' tamu di '.$guestCategories->count().' kategori.',
+                'done' => $guests['total'] > 0,
+                'url' => $firstGuestCategory
+                    ? route('admin.recipients.index', ['categorySlug' => $firstGuestCategory->slug])
+                    : route('admin.categories.index'),
+                'cta' => $guests['total'] > 0 ? 'Lihat tamu' : 'Tambah tamu',
+            ],
+            [
+                'title' => 'Batas konfirmasi & jadwal check-in',
+                'text' => $period->rsvp_deadline
+                    ? 'Konfirmasi ditutup '.$period->rsvp_deadline->copy()->locale('id')->translatedFormat('d M Y H:i').'.'
+                    : 'Batas konfirmasi dan jam buka check-in.',
+                'done' => $period->rsvp_deadline && $period->checkin_opens_at,
+                'url' => $editUrl.'#jadwal',
+                'cta' => 'Atur jadwal',
+            ],
+            [
+                'title' => 'Event aktif & dipublikasikan',
+                'text' => 'Undangan bisa dibuka tamu dari halaman publik.',
+                'done' => $period->is_active && $period->is_published,
+                'url' => $editUrl.'#status',
+                'cta' => 'Atur status',
+            ],
+        ];
 
         return view('admin.dashboard', [
-            'totalParticipants' => $activePeriod
-                ? YudisiumParticipant::where('period_id', $activePeriod->id)->count()
-                : YudisiumParticipant::count(),
-            'checkedInCount' => $activePeriod
-                ? YudisiumParticipant::where('period_id', $activePeriod->id)->whereNotNull('checked_in_at')->count()
-                : YudisiumParticipant::whereNotNull('checked_in_at')->count(),
-            'manualRecipientCount' => $activePeriod
-                ? InvitationRecipient::where('period_id', $activePeriod->id)->count()
-                : InvitationRecipient::count(),
-            'rsvpAttendingCount' => $activePeriod
-                ? YudisiumParticipant::where('period_id', $activePeriod->id)->where('rsvp_status', 'attending')->count()
-                    + InvitationRecipient::where('period_id', $activePeriod->id)->where('rsvp_status', 'attending')->count()
-                : YudisiumParticipant::where('rsvp_status', 'attending')->count()
-                    + InvitationRecipient::where('rsvp_status', 'attending')->count(),
+            'period' => $period,
+            'students' => $students,
+            'guests' => $guests,
+            'checklist' => $checklist,
+            'guestCategories' => $guestCategories,
+            'studentInvitationUrl' => $studentCategory
+                ? route('home', ['event' => $period->slug, 'to' => $studentCategory->slug])
+                : null,
         ]);
+    }
+
+    public function switchPeriod(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'period_id' => ['required', 'integer', 'exists:yudisium_periods,id'],
+            'redirect' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        AdminContext::remember((int) $data['period_id']);
+
+        $target = (string) ($data['redirect'] ?? '');
+        $path = parse_url($target, PHP_URL_PATH) ?: '';
+
+        // Halaman yang terikat ke satu event/data (edit) dikembalikan ke daftar.
+        if ($path === '' || ! str_starts_with($target, url('/')) || preg_match('#/(edit|create)$#', $path)) {
+            return redirect()->route('admin.dashboard');
+        }
+
+        // Kategori tamu yang sama belum tentu ada di event lain.
+        if (preg_match('#/admin/recipients/([^/]+)$#', $path, $matches)) {
+            $exists = InvitationCategory::query()
+                ->where('period_id', (int) $data['period_id'])
+                ->where('slug', urldecode($matches[1]))
+                ->exists();
+
+            if (! $exists) {
+                return redirect()->route('admin.dashboard');
+            }
+        }
+
+        $query = [];
+        parse_str((string) parse_url($target, PHP_URL_QUERY), $query);
+        unset($query['period_id'], $query['page']);
+
+        return redirect()->to(url($path).($query ? '?'.http_build_query($query) : ''));
     }
 
     public function categories(Request $request): View

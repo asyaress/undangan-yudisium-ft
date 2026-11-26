@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\InvitationCategory;
+use App\Models\InvitationRecipient;
 use App\Models\User;
 use App\Models\YudisiumPeriod;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -75,7 +76,7 @@ class AdminShellPagesTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.categories.edit', $category))
             ->assertOk()
-            ->assertSee('Teks Pembuka Surat')
+            ->assertSee('Teks pembuka surat')
             ->assertSee('Teks lama.');
 
         $updated = 'Dengan hormat, kami mengundang Pejabat Fakultas dan Universitas Fakultas Teknik Universitas Mulawarman untuk menghadiri prosesi Yudisium Program Sarjana Angkatan 83 Periode 3 Tahun 2026.';
@@ -94,5 +95,74 @@ class AdminShellPagesTest extends TestCase
             ->assertRedirect(route('admin.categories.edit', $category));
 
         $this->assertSame($updated, $category->fresh()->invitation_text);
+    }
+
+    public function test_selected_event_is_remembered_across_admin_pages(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        $active = YudisiumPeriod::query()->create([
+            'name' => 'Yudisium Aktif',
+            'slug' => 'yudisium-aktif',
+            'is_active' => true,
+            'is_published' => true,
+        ]);
+        $archive = YudisiumPeriod::query()->create([
+            'name' => 'Yudisium Arsip',
+            'slug' => 'yudisium-arsip',
+            'is_active' => false,
+            'is_published' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.participants.index'))
+            ->assertOk()
+            ->assertSee('Data untuk <strong>Yudisium Aktif</strong>', false);
+
+        $this->actingAs($admin)
+            ->post(route('admin.event-context'), [
+                'period_id' => $archive->id,
+                'redirect' => route('admin.participants.index', ['period_id' => $active->id, 'tab' => 'import']),
+            ])
+            ->assertRedirect(route('admin.participants.index', ['tab' => 'import']));
+
+        $this->actingAs($admin)
+            ->get(route('admin.participants.index'))
+            ->assertOk()
+            ->assertSee('Data untuk <strong>Yudisium Arsip</strong>', false);
+
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Yudisium Arsip')
+            ->assertSee('Kesiapan event');
+
+        // Halaman edit tamu event lain tetap terbuka walau event yang dipilih berbeda.
+        $category = InvitationCategory::query()->create([
+            'period_id' => $active->id,
+            'slug' => 'pejabat',
+            'title' => 'Pejabat',
+            'recipient_label' => 'Pejabat',
+            'cover_text' => 'Cover',
+            'invitation_text' => 'Isi',
+            'sort_order' => 1,
+            'access_mode' => InvitationCategory::ACCESS_PRIVATE,
+            'rsvp_enabled' => true,
+        ]);
+        $recipient = InvitationRecipient::query()->create([
+            'period_id' => $active->id,
+            'category_id' => $category->id,
+            'name' => 'Dr. Contoh',
+            'position' => 'Dekan',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('admin.recipients.edit', ['categorySlug' => 'pejabat', 'recipient' => $recipient]))
+            ->assertOk();
+
+        $this->actingAs($admin)
+            ->get(route('admin.recipients.index', ['categorySlug' => 'pejabat']))
+            ->assertOk()
+            ->assertSee('Dr. Contoh');
     }
 }

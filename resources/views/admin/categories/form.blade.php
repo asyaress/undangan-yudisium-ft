@@ -1,6 +1,6 @@
 @php
     $isEdit = $mode === 'edit';
-    $pageTitle = $isEdit ? 'Edit Kategori' : 'Tambah Kategori';
+    $pageTitle = $isEdit ? 'Ubah Kategori: '.$category->title : 'Tambah Kategori';
     $titleValue = old('title', $category->title);
     $recipientValue = old('recipient_label', $category->recipient_label ?: 'Tamu Undangan');
     $coverValue = old('cover_text', $category->cover_text);
@@ -27,12 +27,13 @@
 @extends('layouts.dashboard')
 
 @section('title', $pageTitle)
-@section('breadcrumb_parent', 'Kategori Undangan')
+@section('breadcrumb_parent', 'Kategori & Teks Undangan')
 @section('breadcrumb_active', $pageTitle)
+@section('page_subtitle', 'Atur siapa penerimanya, cara membuka undangan, dan teks suratnya. Tersimpan otomatis.')
 
 @section('page_actions')
-    <a class="btn btn-outline-secondary" href="{{ route('admin.categories.index', ['period_id' => $selectedPeriod?->id]) }}">
-        <i class="fa fa-arrow-left"></i> Kembali
+    <a class="btn btn-outline-secondary d-flex align-items-center gap-2" href="{{ route('admin.categories.index', ['period_id' => $selectedPeriod?->id]) }}">
+        <i class="ri-arrow-left-line"></i> Kembali ke daftar kategori
     </a>
 @endsection
 
@@ -273,101 +274,128 @@
 @if ($periods->isEmpty())
     <div class="alert alert-warning">Buat event yudisium terlebih dahulu sebelum menambahkan kategori undangan.</div>
 @else
-    <div class="row clearfix category-editor-grid">
-        <div class="col-xl-5 col-lg-6 col-md-12">
-            <div class="card category-editor-card">
-                <div class="header"><h2>{{ $pageTitle }}</h2></div>
-                <div class="card-body py-3">
-                    <form method="post" action="{{ $formAction }}" id="categoryEditorForm" data-store-url="{{ route('admin.categories.store') }}" data-update-url="{{ $isEdit ? route('admin.categories.update', $category) : '' }}" data-category-id="{{ $category->id }}">
-                        @csrf
-                        @if ($method === 'PUT')
-                            <input type="hidden" name="_method" value="PUT" data-method-field>
-                        @endif
+    @php
+        $currentAccess = old('access_mode', $category->access_mode ?: 'private');
+        $accessChoices = [
+            'nim' => ['Masuk dengan NIM', 'Satu link untuk mahasiswa. Mereka mengetik NIM untuk membuka undangan.'],
+            'private' => ['Link pribadi per tamu', 'Setiap tamu dapat link sendiri. Cocok untuk pejabat dan undangan khusus.'],
+            'nip' => ['Masuk dengan NIP', 'Satu link bersama. Tamu mengetik NIP-nya, cocok untuk tenaga kependidikan.'],
+            'name' => ['Masuk dengan nama', 'Satu link bersama. Tamu mencari namanya di daftar.'],
+            'public' => ['Terbuka untuk umum', 'Siapa pun yang punya link bisa membuka, misalnya orang tua.'],
+        ];
+    @endphp
 
-                        <h3 class="section-title">Konteks</h3>
-                        @if ($isEdit)
-                            <input type="hidden" name="period_id" value="{{ $category->period_id }}" data-period-field>
-                            <div class="form-group">
-                                <label>Event</label>
-                                <input class="form-control" value="{{ $selectedPeriod?->name }}" readonly>
-                            </div>
-                        @else
-                            <div class="form-group">
-                                <label>Event</label>
-                                <select class="form-control" name="period_id" data-period-select required>
-                                    @foreach ($periods as $period)
-                                        <option value="{{ $period->id }}" @selected($selectedPeriod?->id === $period->id)>{{ $period->name }}</option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        @endif
+    <div class="form-savebar" data-autosave-inline>
+        <i class="fa fa-clock-o"></i>
+        <span>Perubahan akan tersimpan otomatis setelah judul terisi.</span>
+    </div>
 
-                        <h3 class="section-title">Identitas Kategori</h3>
-                        <div class="form-group">
-                            <label>Judul Kategori</label>
-                            <input class="form-control" name="title" value="{{ $titleValue }}" placeholder="Contoh: Yudisiawan / Yudisiawati" required>
-                            <span class="auto-url">Slug & link otomatis: <strong data-auto-url>{{ $selectedPeriod ? route('home', ['event' => $selectedPeriod->slug, 'to' => $category->slug ?: $slugPreview]) : '-' }}</strong></span>
-                        </div>
-                        <div class="form-group">
-                            <label>Label Penerima</label>
-                            <input class="form-control" name="recipient_label" value="{{ $recipientValue }}" placeholder="Tamu Undangan" required>
-                        </div>
-                        <div class="row">
-                            <div class="col-md-7 form-group">
-                                <label>Mode Akses</label>
-                                <select class="form-control" name="access_mode" required>
-                                    <option value="nim" @selected(old('access_mode', $category->access_mode) === 'nim')>Verifikasi NIM mahasiswa</option>
-                                    <option value="private" @selected(old('access_mode', $category->access_mode ?: 'private') === 'private')>Private dengan token</option>
-                                    <option value="nip" @selected(old('access_mode', $category->access_mode) === 'nip')>Semi private - cari NIP</option>
-                                    <option value="name" @selected(old('access_mode', $category->access_mode) === 'name')>Semi private - cari nama</option>
-                                    <option value="public" @selected(old('access_mode', $category->access_mode) === 'public')>Umum tanpa token</option>
-                                </select>
-                            </div>
-                            <div class="col-md-5 form-group d-flex align-items-end">
-                                <label class="fancy-checkbox mb-2">
-                                    <input type="hidden" name="rsvp_enabled" value="0">
-                                    <input name="rsvp_enabled" type="checkbox" value="1" @checked((string) old('rsvp_enabled', $category->exists ? (int) $category->rsvp_enabled : 1) === '1')>
-                                    <span>Konfirmasi Kehadiran</span>
-                                </label>
-                            </div>
-                        </div>
-                        <div class="sort-info">
-                            Urutan tampil: {{ $category->sort_order ?: 'otomatis setelah tersimpan' }}. Urutan dipakai untuk posisi kategori di daftar/dropdown undangan.
-                        </div>
+    <div class="row g-4 category-editor-grid">
+        <div class="col-xxl-6 col-xl-7 col-12">
+            <form method="post" action="{{ $formAction }}" id="categoryEditorForm" class="category-editor-card form-stack" data-store-url="{{ route('admin.categories.store') }}" data-update-url="{{ $isEdit ? route('admin.categories.update', $category) : '' }}" data-category-id="{{ $category->id }}">
+                @csrf
+                @if ($method === 'PUT')
+                    <input type="hidden" name="_method" value="PUT" data-method-field>
+                @endif
 
-                        <h3 class="section-title">Teks Undangan</h3>
-                        <div class="form-group">
-                            <label>Teks Cover</label>
-                            <textarea class="form-control" name="cover_text" rows="3" required>{{ $coverValue }}</textarea>
-                            <span class="context-hint">Tampil di halaman depan undangan, di bawah judul Yudisium.</span>
+                <section class="form-section">
+                    <header class="form-section__head">
+                        <span class="form-section__num">1</span>
+                        <div>
+                            <h3 class="form-section__title">Nama kategori</h3>
+                            <p class="form-section__desc">Kelompok tamu yang menerima teks undangan yang sama.</p>
                         </div>
-                        <div class="form-group">
-                            <label>Teks Pembuka Surat</label>
-                            <textarea class="form-control" name="invitation_text" rows="5" required>{{ $invitationValue }}</textarea>
-                            <span class="context-hint">Paragraf “Dengan hormat...” di dalam surat undangan. Perubahan di sini langsung dipakai undangan kategori ini.</span>
-                        </div>
-                        <div class="form-group">
-                            <label>Teks Penutup</label>
-                            <textarea class="form-control" name="closing_text" rows="3">{{ $closingValue }}</textarea>
-                            <span class="context-hint">Kalimat penutup sebelum blok tanda tangan.</span>
-                        </div>
+                    </header>
 
-                        <div class="autosave-note" data-autosave-inline>
-                            <i class="fa fa-clock-o"></i>
-                            <span>Perubahan akan tersimpan otomatis setelah judul terisi.</span>
+                    @if ($isEdit)
+                        <input type="hidden" name="period_id" value="{{ $category->period_id }}" data-period-field>
+                    @else
+                        <div class="form-group">
+                            <label class="form-label">Untuk event</label>
+                            <select class="form-select" name="period_id" data-period-select required>
+                                @foreach ($periods as $period)
+                                    <option value="{{ $period->id }}" @selected($selectedPeriod?->id === $period->id)>{{ $period->name }}</option>
+                                @endforeach
+                            </select>
                         </div>
-                    </form>
-                </div>
-            </div>
+                    @endif
+
+                    <div class="form-group">
+                        <label class="form-label">Nama kategori <span class="text-danger-600">*</span></label>
+                        <input class="form-control" name="title" value="{{ $titleValue }}" placeholder="Contoh: Pejabat Fakultas dan Universitas" required>
+                        <span class="auto-url">Link kategori: <strong data-auto-url>{{ $selectedPeriod ? route('home', ['event' => $selectedPeriod->slug, 'to' => $category->slug ?: $slugPreview]) : '-' }}</strong></span>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label class="form-label">Sapaan penerima <span class="text-danger-600">*</span></label>
+                        <input class="form-control" name="recipient_label" value="{{ $recipientValue }}" placeholder="Tamu Undangan" required>
+                        <div class="form-hint">Dipakai bila tamu tidak punya nama khusus, misalnya "Orang Tua/Wali Yudisiawan".</div>
+                    </div>
+                </section>
+
+                <section class="form-section">
+                    <header class="form-section__head">
+                        <span class="form-section__num">2</span>
+                        <div>
+                            <h3 class="form-section__title">Cara tamu membuka undangan</h3>
+                            <p class="form-section__desc">Pilih satu. Menentukan link yang dibagikan dan data tamu yang perlu diisi.</p>
+                        </div>
+                    </header>
+                    <div class="form-choice-grid">
+                        @foreach ($accessChoices as $value => [$label, $desc])
+                            <label class="form-choice">
+                                <input class="form-check-input" type="radio" name="access_mode" value="{{ $value }}" @checked($currentAccess === $value) required>
+                                <strong>{{ $label }}</strong>
+                                <span>{{ $desc }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                    <div class="form-switch-row mt-16">
+                        <input type="hidden" name="rsvp_enabled" value="0">
+                        <input class="form-check-input" id="categoryRsvpEnabled" name="rsvp_enabled" type="checkbox" role="switch" value="1" @checked((string) old('rsvp_enabled', $category->exists ? (int) $category->rsvp_enabled : 1) === '1')>
+                        <label for="categoryRsvpEnabled">
+                            <strong>Minta konfirmasi kehadiran</strong>
+                            <span>Tamu mengisi hadir/berhalangan dan tanda tangan di undangan.</span>
+                        </label>
+                    </div>
+                    <div class="form-hint sort-info">
+                        Urutan tampil: {{ $category->sort_order ?: 'otomatis setelah tersimpan' }}.
+                    </div>
+                </section>
+
+                <section class="form-section">
+                    <header class="form-section__head">
+                        <span class="form-section__num">3</span>
+                        <div>
+                            <h3 class="form-section__title">Teks undangan</h3>
+                            <p class="form-section__desc">Lihat hasilnya langsung di preview.</p>
+                        </div>
+                    </header>
+                    <div class="form-group">
+                        <label class="form-label">Teks halaman depan <span class="text-danger-600">*</span></label>
+                        <textarea class="form-control" name="cover_text" rows="3" required>{{ $coverValue }}</textarea>
+                        <div class="form-hint">Tampil di halaman depan undangan, di bawah judul Yudisium.</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Teks pembuka surat <span class="text-danger-600">*</span></label>
+                        <textarea class="form-control" name="invitation_text" rows="5" required>{{ $invitationValue }}</textarea>
+                        <div class="form-hint">Paragraf "Dengan hormat..." di dalam surat undangan.</div>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label class="form-label">Teks penutup</label>
+                        <textarea class="form-control" name="closing_text" rows="3">{{ $closingValue }}</textarea>
+                        <div class="form-hint">Kalimat sebelum blok tanda tangan.</div>
+                    </div>
+                </section>
+            </form>
         </div>
 
-        <div class="col-xl-7 col-lg-6 col-md-12">
+        <div class="col-xxl-6 col-xl-5 col-12">
             <div class="preview-shell">
                 <div class="preview-card">
                     <div class="preview-toolbar">
                         <div>
-                            <h2>Live Preview Undangan</h2>
-                            <span>Teks dan akses mengikuti kategori yang sedang diedit</span>
+                            <h2>Preview undangan</h2>
+                            <span>Tampilan untuk tamu kategori ini</span>
                         </div>
                         <span data-preview-status>Otomatis</span>
                     </div>
@@ -391,6 +419,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     @include('pages.partials.invitation-styles')
     <style>
+        .mini-brand img { width: 44px; height: 44px; object-fit: contain; }
+
         body.opened {
             padding: 12px;
         }
@@ -431,8 +461,8 @@
         <section class="panel cover" id="cover">
             <p class="label">Undangan</p>
             <h1>Yudisium Fakultas Teknik</h1>
-            <div class="logo-frame">
-                <img class="logo" src="{{ asset('Unmul.png') }}" alt="Logo Universitas Mulawarman">
+            <div class="cover-logo-wrap">
+                <img class="cover-logo logo" src="{{ asset('Unmul.png') }}" alt="Logo Universitas Mulawarman">
             </div>
             <p class="meta">__COVER_TEXT__</p>
             <p class="guest-label">Kepada Yth.</p>
@@ -578,7 +608,11 @@
                 var inputs = Array.from(form.querySelectorAll('[name="' + name + '"]'));
                 var input = inputs.find(function (candidate) {
                     return candidate.type === 'checkbox';
-                }) || inputs[0];
+                }) || inputs.find(function (candidate) {
+                    return candidate.type === 'radio' && candidate.checked;
+                }) || inputs.find(function (candidate) {
+                    return candidate.type !== 'radio';
+                });
 
                 if (!input) return '';
                 if (input.type === 'checkbox') return input.checked ? input.value : '';

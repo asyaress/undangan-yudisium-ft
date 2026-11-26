@@ -1,6 +1,6 @@
 @php
     $isEdit = $mode === 'edit';
-    $pageTitle = $isEdit ? 'Edit Penerima' : 'Tambah Penerima';
+    $pageTitle = $isEdit ? 'Ubah Data Tamu' : 'Tambah Tamu';
     $recipientName = old('name', $recipient->name);
     $salutation = old('salutation', $recipient->salutation);
     $identifier = old('identifier', $recipient->identifier);
@@ -48,17 +48,18 @@
 @extends('layouts.dashboard')
 
 @section('title', $pageTitle)
-@section('breadcrumb_parent', 'Penerima Undangan')
+@section('breadcrumb_parent', 'Tamu Undangan')
 @section('breadcrumb_active', $category->title.' - '.$pageTitle)
+@section('page_subtitle', 'Isi data tamu di kiri, preview undangan di kanan. Tersimpan otomatis.')
 
 @section('page_actions')
     @if ($isEdit)
-        <a class="btn btn-outline-secondary" href="{{ $invitationUrl }}" target="_blank" rel="noopener">
-            <i class="fa fa-eye"></i> Preview Publik
+        <a class="btn btn-outline-primary-600 d-flex align-items-center gap-2" href="{{ $invitationUrl }}" target="_blank" rel="noopener">
+            <i class="ri-external-link-line"></i> Buka undangan
         </a>
     @endif
-    <a class="btn btn-outline-secondary" href="{{ route('admin.recipients.index', ['categorySlug' => $category->slug, 'period_id' => $selectedPeriod?->id]) }}">
-        <i class="fa fa-arrow-left"></i> Kembali
+    <a class="btn btn-outline-secondary d-flex align-items-center gap-2" href="{{ route('admin.recipients.index', ['categorySlug' => $category->slug, 'period_id' => $selectedPeriod?->id]) }}">
+        <i class="ri-arrow-left-line"></i> Kembali ke daftar tamu
     </a>
 @endsection
 
@@ -347,116 +348,136 @@
 
 <div class="recipient-toast-stack" id="recipientToastStack" aria-live="polite" aria-atomic="true"></div>
 
-<div class="row clearfix recipient-editor-grid">
-    <div class="col-xl-5 col-lg-6 col-md-12">
-        <div class="card recipient-editor-card">
-            <div class="header"><h2>{{ $pageTitle }}</h2></div>
-            <div class="card-body py-3">
-                <form method="post" action="{{ $formAction }}" id="recipientEditorForm" data-store-url="{{ route('admin.recipients.store') }}" data-update-url="{{ $isEdit ? route('admin.recipients.update', $recipient) : '' }}" data-recipient-id="{{ $recipient->id }}">
-                    @csrf
-                    @if ($method === 'PUT')
-                        <input type="hidden" name="_method" value="PUT" data-method-field>
+<div class="form-savebar" data-autosave-inline>
+    <i class="fa fa-clock-o"></i>
+    <span>Perubahan akan tersimpan otomatis setelah nama terisi.</span>
+</div>
+
+<div class="row g-4 recipient-editor-grid">
+    <div class="col-xxl-6 col-xl-7 col-12">
+        <form method="post" action="{{ $formAction }}" id="recipientEditorForm" class="recipient-editor-card form-stack" data-store-url="{{ route('admin.recipients.store') }}" data-update-url="{{ $isEdit ? route('admin.recipients.update', $recipient) : '' }}" data-recipient-id="{{ $recipient->id }}">
+            @csrf
+            @if ($method === 'PUT')
+                <input type="hidden" name="_method" value="PUT" data-method-field>
+            @endif
+            <input type="hidden" name="period_id" value="{{ $selectedPeriod?->id }}">
+            <input type="hidden" name="category_id" value="{{ $category->id }}">
+
+            <div class="ws-context mb-0" style="flex-wrap:nowrap">
+                <i class="ri-team-line"></i>
+                <span>Kategori <strong>{{ $category->title }}</strong> · {{ $selectedPeriod?->name }}</span>
+            </div>
+
+            <section class="form-section">
+                <header class="form-section__head">
+                    <span class="form-section__num">1</span>
+                    <div>
+                        <h3 class="form-section__title">Data tamu</h3>
+                        <p class="form-section__desc">Nama tampil di halaman depan undangan, diawali sapaan.</p>
+                    </div>
+                </header>
+                <div class="row g-3">
+                    @if ($category->usesNipAccess())
+                        <div class="col-12">
+                            <label class="form-label">NIP <span class="text-danger-600">*</span></label>
+                            <input class="form-control" name="identifier" value="{{ $identifier }}" placeholder="NIP tanpa spasi" inputmode="numeric" required>
+                            <div class="form-hint">Tamu mengetik NIP ini untuk membuka undangan.</div>
+                        </div>
                     @endif
-                    <input type="hidden" name="period_id" value="{{ $selectedPeriod?->id }}">
-                    <input type="hidden" name="category_id" value="{{ $category->id }}">
+                    <div class="col-md-4">
+                        <label class="form-label">Sapaan</label>
+                        <select class="form-select" name="salutation">
+                            <option value="" @selected(! $salutation)>Tanpa sapaan</option>
+                            <option value="Bapak" @selected($salutation === 'Bapak')>Bapak</option>
+                            <option value="Ibu" @selected($salutation === 'Ibu')>Ibu</option>
+                            <option value="Saudara/i" @selected($salutation === 'Saudara/i')>Saudara/i</option>
+                        </select>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label">Nama lengkap &amp; gelar <span class="text-danger-600">*</span></label>
+                        <input class="form-control" name="name" value="{{ $recipientName }}" placeholder="Dr. Nama Lengkap, S.T., M.T." required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Catatan (opsional)</label>
+                        <input class="form-control" name="context_note" value="{{ $contextNote }}" placeholder="Contoh: Orang tua dari ...">
+                        <div class="form-hint">Hanya terlihat oleh admin.</div>
+                    </div>
+                </div>
+            </section>
 
-                    <h3 class="section-title">Konteks Undangan</h3>
-                    <div class="form-group">
-                        <label>Event</label>
-                        <input class="form-control" value="{{ $selectedPeriod?->name }}" readonly>
+            <section class="form-section">
+                <header class="form-section__head">
+                    <span class="form-section__num">2</span>
+                    <div>
+                        <h3 class="form-section__title">Jabatan</h3>
+                        <p class="form-section__desc">Satu orang tetap satu undangan. Bila punya beberapa jabatan, pilih satu yang tampil di undangan.</p>
                     </div>
-                    <div class="form-group">
-                        <label>Kategori Undangan</label>
-                        <input class="form-control" value="{{ $category->title }}" readonly>
-                        <span class="context-hint">
-                            @if ($category->usesPrivateAccess())
-                                Link personal memakai token otomatis. Setelah nama penerima tersimpan, link final langsung muncul di bawah.
-                            @elseif ($category->usesNipAccess())
-                                Link kategori dibagikan ke penerima. Penerima membuka undangan dengan NIP yang terdaftar.
-                            @else
-                                Link kategori dibagikan ke penerima. Penerima membuka undangan dengan nama yang terdaftar.
-                            @endif
-                        </span>
-                    </div>
-
-                    <h3 class="section-title">Data Penerima</h3>
-                    <div class="row">
-                        @if ($category->usesNipAccess())
-                        <div class="col-md-12 form-group">
-                            <label>NIP</label>
-                            <input class="form-control" name="identifier" value="{{ $identifier }}" placeholder="NIP penerima" inputmode="numeric" required>
-                        </div>
-                        @endif
-                        <div class="col-md-4 form-group">
-                            <label>Sapaan</label>
-                            <select class="form-control" name="salutation">
-                                <option value="" @selected(! $salutation)>Tanpa sapaan</option>
-                                <option value="Bapak" @selected($salutation === 'Bapak')>Bapak</option>
-                                <option value="Ibu" @selected($salutation === 'Ibu')>Ibu</option>
-                                <option value="Saudara/i" @selected($salutation === 'Saudara/i')>Saudara/i</option>
-                            </select>
-                        </div>
-                        <div class="col-md-8 form-group">
-                            <label>Nama</label>
-                            <input class="form-control" name="name" value="{{ $recipientName }}" placeholder="Nama penerima" required>
-                        </div>
-                    </div>
-                    <div class="form-group" data-role-list>
-                        <label>Jabatan</label>
-                        <p class="context-hint">Satu orang satu undangan. Pilih jabatan yang tampil di undangan; jabatan lain tetap tersimpan dan ikut status konfirmasi yang sama.</p>
-                        <div data-role-rows>
-                            @foreach ($roleRows as $index => $roleRow)
-                                <div class="role-row" data-role-row>
-                                    <input type="hidden" name="roles[{{ $index }}][category_id]" value="{{ $roleRow['category_id'] ?? $category->id }}">
-                                    <div class="role-row__fields">
-                                        <input class="form-control" name="roles[{{ $index }}][position]" value="{{ $roleRow['position'] ?? '' }}" placeholder="Contoh: Ketua Senat / Kepala Laboratorium">
-                                        <div class="role-row__meta">
-                                            <label class="role-row__display">
-                                                <input type="radio" name="display_role" value="{{ $index }}" @checked($displayRoleIndex === $index)>
-                                                Tampilkan di undangan
-                                            </label>
-                                            <button class="role-row__remove" type="button" data-remove-role @disabled(count($roleRows) < 2)>
-                                                <i class="fa fa-trash"></i> Hapus
-                                            </button>
-                                        </div>
+                </header>
+                <div class="form-group mb-0" data-role-list>
+                    <div data-role-rows>
+                        @foreach ($roleRows as $index => $roleRow)
+                            <div class="role-row" data-role-row>
+                                <input type="hidden" name="roles[{{ $index }}][category_id]" value="{{ $roleRow['category_id'] ?? $category->id }}">
+                                <div class="role-row__fields">
+                                    <input class="form-control" name="roles[{{ $index }}][position]" value="{{ $roleRow['position'] ?? '' }}" placeholder="Contoh: Ketua Senat / Kepala Laboratorium">
+                                    <div class="role-row__meta">
+                                        <label class="role-row__display">
+                                            <input type="radio" name="display_role" value="{{ $index }}" @checked($displayRoleIndex === $index)>
+                                            Tampilkan di undangan
+                                        </label>
+                                        <button class="role-row__remove" type="button" data-remove-role @disabled(count($roleRows) < 2)>
+                                            <i class="fa fa-trash"></i> Hapus
+                                        </button>
                                     </div>
                                 </div>
-                            @endforeach
-                        </div>
-                        <button class="btn btn-outline-secondary btn-sm mt-2" type="button" data-add-role>
-                            <i class="fa fa-plus"></i> Tambah jabatan
-                        </button>
-                        <input type="hidden" name="position" value="{{ $position }}">
+                            </div>
+                        @endforeach
                     </div>
-                    <div class="form-group">
-                        <label>Catatan</label>
-                        <input class="form-control" name="context_note" value="{{ $contextNote }}" placeholder="Contoh: Orang tua dari ...">
-                    </div>
-                    <div class="auto-link">
-                        Link undangan: <strong data-auto-link>{{ $invitationUrl }}</strong>
-                    </div>
+                    <button class="btn btn-outline-primary-600 btn-sm mt-2" type="button" data-add-role>
+                        <i class="fa fa-plus"></i> Tambah jabatan
+                    </button>
+                    <input type="hidden" name="position" value="{{ $position }}">
+                </div>
+            </section>
 
-                    <div class="autosave-note" data-autosave-inline>
-                        <i class="fa fa-clock-o"></i>
-                        <span>Perubahan akan tersimpan otomatis setelah nama terisi.</span>
+            <section class="form-section">
+                <header class="form-section__head">
+                    <span class="form-section__num">3</span>
+                    <div>
+                        <h3 class="form-section__title">Link undangan</h3>
+                        <p class="form-section__desc">
+                            @if ($category->usesPrivateAccess())
+                                Link pribadi dibuat otomatis setelah nama tersimpan. Bagikan link ini hanya ke tamu yang bersangkutan.
+                            @elseif ($category->usesNipAccess())
+                                Bagikan link kategori ini. Tamu membuka undangan dengan NIP di atas.
+                            @else
+                                Bagikan link kategori ini. Tamu membuka undangan dengan mencari namanya.
+                            @endif
+                        </p>
                     </div>
-                </form>
-            </div>
-        </div>
+                </header>
+                <div class="auto-link">
+                    <strong data-auto-link id="recipientAutoLink">{{ $invitationUrl }}</strong>
+                </div>
+                <button class="btn btn-primary-600 btn-sm mt-12 d-inline-flex align-items-center gap-2" type="button" data-copy="recipientAutoLink">
+                    <i class="ri-file-copy-line"></i> Salin link
+                </button>
+            </section>
+        </form>
     </div>
 
-    <div class="col-xl-7 col-lg-6 col-md-12">
+    <div class="col-xxl-6 col-xl-5 col-12">
         <div class="preview-shell">
             <div class="preview-card">
                 <div class="preview-toolbar">
                     <div>
-                        <h2>Live Preview Undangan Private</h2>
-                        <span>Nama penerima, sapaan, dan teks kategori tampil langsung</span>
+                        <h2>Preview undangan</h2>
+                        <span>Tampilan yang akan dilihat tamu ini</span>
                     </div>
                     <span data-preview-status>Otomatis</span>
                 </div>
                 <div class="preview-frame-wrap">
-                    <iframe class="preview-frame" id="recipientPreviewFrame" title="Preview undangan private"></iframe>
+                    <iframe class="preview-frame" id="recipientPreviewFrame" title="Preview undangan tamu"></iframe>
                 </div>
             </div>
         </div>
@@ -474,6 +495,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     @include('pages.partials.invitation-styles')
     <style>
+        .mini-brand img { width: 44px; height: 44px; object-fit: contain; }
+
         body.opened {
             padding: 12px;
         }
@@ -514,8 +537,8 @@
         <section class="panel cover" id="cover">
             <p class="label">Undangan</p>
             <h1>Yudisium Fakultas Teknik</h1>
-            <div class="logo-frame">
-                <img class="logo" src="{{ asset('Unmul.png') }}" alt="Logo Universitas Mulawarman">
+            <div class="cover-logo-wrap">
+                <img class="cover-logo logo" src="{{ asset('Unmul.png') }}" alt="Logo Universitas Mulawarman">
             </div>
             <p class="meta">__COVER_TEXT__</p>
             <p class="guest-label">Kepada Yth.</p>
@@ -643,6 +666,7 @@
 @endsection
 
 @push('scripts')
+    @include('admin.partials.copy-script')
     <script>
         (function () {
             var form = document.getElementById('recipientEditorForm');
@@ -673,6 +697,11 @@
                     hiddenPosition.value = value;
                 }
                 return value;
+            }
+
+            function invitationName() {
+                var combined = [field('salutation'), field('name')].filter(Boolean).join(' ').trim();
+                return combined || 'Nama Penerima';
             }
 
             function reindexRoles() {

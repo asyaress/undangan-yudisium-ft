@@ -1,6 +1,6 @@
 @php
     $isEdit = $mode === 'edit';
-    $pageTitle = $isEdit ? 'Edit Event' : 'Tambah Event';
+    $pageTitle = $isEdit ? 'Info & Jadwal Acara' : 'Buat Event Baru';
     $agendaText = old('agenda_items', implode("\n", $period->agenda_items ?? []));
     $notesText = old('event_notes', implode("\n", $period->event_notes ?? []));
     $eventYear = old('event_year', $period->event_year ?? now()->year);
@@ -8,22 +8,26 @@
     $autoSlug = \Illuminate\Support\Str::slug($nameValue ?: 'nama-event');
     $storeUrl = route('admin.periods.store');
     $updateUrl = $period->exists ? route('admin.periods.update', $period) : '';
+    $hasCoordinate = filled(old('checkin_latitude', $period->checkin_latitude)) && filled(old('checkin_longitude', $period->checkin_longitude));
 @endphp
 
 @extends('layouts.dashboard')
 
 @section('title', $pageTitle)
-@section('breadcrumb_parent', 'Event Yudisium')
+@section('breadcrumb_parent', $isEdit ? 'Persiapan Acara' : 'Semua Event')
 @section('breadcrumb_active', $pageTitle)
+@section('page_subtitle', $isEdit
+    ? 'Ubah data di kiri, hasilnya langsung terlihat di preview kanan. Semua perubahan tersimpan otomatis.'
+    : 'Isi nama event dulu. Setelah itu event tersimpan otomatis dan bisa dilengkapi kapan saja.')
 
 @section('page_actions')
     @if ($isEdit)
-        <a class="btn btn-outline-secondary" href="{{ route('undangan.show', ['slug' => $period->slug, 'to' => 'yudisiawan', 'preview' => 'open']) }}" target="_blank" rel="noopener">
-            <i class="fa fa-eye"></i> Preview Publik
+        <a class="btn btn-outline-primary-600 d-flex align-items-center gap-2" href="{{ route('undangan.show', ['slug' => $period->slug, 'to' => 'yudisiawan', 'preview' => 'open']) }}" target="_blank" rel="noopener">
+            <i class="ri-external-link-line"></i> Buka undangan
         </a>
     @endif
-    <a class="btn btn-outline-secondary" href="{{ route('admin.events.index') }}">
-        <i class="fa fa-arrow-left"></i> Kembali
+    <a class="btn btn-outline-secondary d-flex align-items-center gap-2" href="{{ $isEdit ? route('admin.dashboard') : route('admin.events.index') }}">
+        <i class="ri-arrow-left-line"></i> Kembali
     </a>
 @endsection
 
@@ -254,153 +258,219 @@
 
 <div class="event-toast-stack" id="eventToastStack" aria-live="polite" aria-atomic="true"></div>
 
-<div class="row clearfix event-editor-grid">
-    <div class="col-xl-5 col-lg-6 col-md-12">
-        <div class="card event-editor-card">
-            <div class="header"><h2>{{ $pageTitle }}</h2></div>
-            <div class="card-body py-3">
-                <form method="post" action="{{ $formAction }}" id="eventEditorForm" data-store-url="{{ $storeUrl }}" data-update-url="{{ $updateUrl }}" data-period-id="{{ $period->id }}">
-                    @csrf
-                    @if ($method === 'PUT')
-                        <input type="hidden" name="_method" value="PUT" data-method-field>
-                    @endif
+<div class="form-savebar" data-autosave-inline>
+    <i class="fa fa-clock-o"></i>
+    <span>Perubahan akan tersimpan otomatis.</span>
+</div>
 
-                    <h3 class="section-title">Identitas Event</h3>
-                    <div class="form-group">
-                        <label>Nama Event</label>
-                        <input class="form-control" name="name" value="{{ $nameValue }}" placeholder="Yudisium Tahun 2026 Angkatan 83 Periode 3" required>
-                        <span class="auto-url">URL otomatis: <strong data-auto-url>{{ route('undangan.show', ['slug' => $period->slug ?: $autoSlug]) }}</strong></span>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-4 form-group">
-                            <label>Tahun</label>
-                            <input class="form-control" name="event_year" type="number" min="2000" max="2100" value="{{ $eventYear }}" placeholder="2026">
-                        </div>
-                        <div class="col-md-4 form-group">
-                            <label>Angkatan</label>
-                            <input class="form-control" name="cohort_label" value="{{ old('cohort_label', $period->cohort_label) }}" placeholder="Angkatan 83">
-                        </div>
-                        <div class="col-md-4 form-group">
-                            <label>Periode</label>
-                            <input class="form-control" name="period_label" value="{{ old('period_label', $period->period_label) }}" placeholder="Periode 3">
-                        </div>
-                    </div>
+<nav class="form-jump" aria-label="Bagian form">
+    <a href="#bagian-identitas">1. Nama event</a>
+    <a href="#bagian-waktu">2. Waktu &amp; tempat</a>
+    <a href="#jadwal">3. Konfirmasi &amp; check-in</a>
+    <a href="#bagian-isi">4. Isi undangan</a>
+    <a href="#bagian-ttd">5. Penanda tangan</a>
+    <a href="#status">6. Status</a>
+</nav>
 
-                    <h3 class="section-title">Jadwal & Lokasi</h3>
-                    <div class="row">
-                        <div class="col-md-6 form-group">
-                            <label>Tanggal Acara</label>
-                            <input class="form-control" name="event_date" type="date" value="{{ old('event_date', $period->event_date?->format('Y-m-d')) }}">
-                        </div>
-                        <div class="col-md-6 form-group">
-                            <label>Waktu Acara</label>
-                            <input class="form-control" name="event_time" value="{{ old('event_time', $period->event_time) }}" placeholder="09.00 s/d Selesai">
-                        </div>
-                        <div class="col-md-12 form-group">
-                            <label>Lokasi</label>
-                            <input class="form-control" name="location" value="{{ old('location', $period->location) }}" placeholder="Gedung Hexagon Fakultas Teknik UNMUL">
-                        </div>
-                        <div class="col-md-12 form-group">
-                            <label>Alamat</label>
-                            <input class="form-control" name="address" value="{{ old('address', $period->address) }}" placeholder="Jl. Sambaliung No.9, Gunung Kelua, Samarinda">
+<div class="row g-4 event-editor-grid">
+    <div class="col-xxl-6 col-xl-7 col-12">
+        <form method="post" action="{{ $formAction }}" id="eventEditorForm" class="event-editor-card form-stack" data-store-url="{{ $storeUrl }}" data-update-url="{{ $updateUrl }}" data-period-id="{{ $period->id }}">
+            @csrf
+            @if ($method === 'PUT')
+                <input type="hidden" name="_method" value="PUT" data-method-field>
+            @endif
+
+            <section class="form-section" id="bagian-identitas">
+                <header class="form-section__head">
+                    <span class="form-section__num">1</span>
+                    <div>
+                        <h3 class="form-section__title">Nama event</h3>
+                        <p class="form-section__desc">Tampil di judul undangan dan daftar event.</p>
+                    </div>
+                </header>
+                <div class="form-group">
+                    <label class="form-label">Nama event <span class="text-danger-600">*</span></label>
+                    <input class="form-control" name="name" value="{{ $nameValue }}" placeholder="Yudisium Tahun 2026 Angkatan 84 Periode 4" required>
+                    <span class="auto-url">Alamat undangan: <strong data-auto-url>{{ route('undangan.show', ['slug' => $period->slug ?: $autoSlug]) }}</strong></span>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Tahun</label>
+                        <input class="form-control" name="event_year" type="number" min="2000" max="2100" value="{{ $eventYear }}" placeholder="2026">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Angkatan</label>
+                        <input class="form-control" name="cohort_label" value="{{ old('cohort_label', $period->cohort_label) }}" placeholder="84">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Periode</label>
+                        <input class="form-control" name="period_label" value="{{ old('period_label', $period->period_label) }}" placeholder="Periode 4">
+                    </div>
+                </div>
+            </section>
+
+            <section class="form-section" id="bagian-waktu">
+                <header class="form-section__head">
+                    <span class="form-section__num">2</span>
+                    <div>
+                        <h3 class="form-section__title">Waktu &amp; tempat</h3>
+                        <p class="form-section__desc">Ditampilkan di undangan dan tombol peta.</p>
+                    </div>
+                </header>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Tanggal acara</label>
+                        <input class="form-control" name="event_date" type="date" value="{{ old('event_date', $period->event_date?->format('Y-m-d')) }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Jam acara</label>
+                        <input class="form-control" name="event_time" value="{{ old('event_time', $period->event_time) }}" placeholder="09.00 s/d Selesai">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Nama tempat</label>
+                        <input class="form-control" name="location" value="{{ old('location', $period->location) }}" placeholder="Gedung Hexagon Fakultas Teknik UNMUL">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Alamat lengkap</label>
+                        <input class="form-control" name="address" value="{{ old('address', $period->address) }}" placeholder="Jl. Sambaliung No.9, Gunung Kelua, Samarinda">
+                    </div>
+                </div>
+            </section>
+
+            <section class="form-section" id="jadwal">
+                <header class="form-section__head">
+                    <span class="form-section__num">3</span>
+                    <div>
+                        <h3 class="form-section__title">Konfirmasi kehadiran &amp; check-in</h3>
+                        <p class="form-section__desc">Kapan tamu bisa konfirmasi dan kapan check-in dibuka. Kosongkan bila tidak dibatasi.</p>
+                    </div>
+                </header>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label">Batas akhir konfirmasi kehadiran</label>
+                        <input class="form-control" name="rsvp_deadline" type="datetime-local" value="{{ old('rsvp_deadline', $period->rsvp_deadline?->format('Y-m-d\\TH:i')) }}">
+                        <div class="form-hint">Setelah waktu ini, tombol konfirmasi di undangan ditutup.</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Check-in dibuka</label>
+                        <input class="form-control" name="checkin_opens_at" type="datetime-local" value="{{ old('checkin_opens_at', $period->checkin_opens_at?->format('Y-m-d\\TH:i')) }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Check-in ditutup</label>
+                        <input class="form-control" name="checkin_closes_at" type="datetime-local" value="{{ old('checkin_closes_at', $period->checkin_closes_at?->format('Y-m-d\\TH:i')) }}">
+                    </div>
+                    <div class="col-12">
+                        <div class="form-switch-row">
+                            <input type="hidden" name="checkin_location_required" value="0">
+                            <input class="form-check-input" id="checkinLocationRequired" name="checkin_location_required" type="checkbox" role="switch" value="1" @checked((string) old('checkin_location_required', $period->exists ? (int) $period->checkin_location_required : 1) === '1')>
+                            <label for="checkinLocationRequired">
+                                <strong>Wajib di lokasi saat check-in mandiri</strong>
+                                <span>Peserta hanya bisa check-in sendiri bila GPS-nya berada dalam radius di bawah.</span>
+                            </label>
                         </div>
                     </div>
-
-                    <h3 class="section-title">Check-in & RSVP</h3>
-                    <div class="row">
-                        <div class="col-md-12 form-group">
-                            <label>Batas Konfirmasi Kehadiran</label>
-                            <input class="form-control" name="rsvp_deadline" type="datetime-local" value="{{ old('rsvp_deadline', $period->rsvp_deadline?->format('Y-m-d\\TH:i')) }}">
-                        </div>
-                        <div class="col-md-6 form-group">
-                            <label>Check-in Dibuka</label>
-                            <input class="form-control" name="checkin_opens_at" type="datetime-local" value="{{ old('checkin_opens_at', $period->checkin_opens_at?->format('Y-m-d\\TH:i')) }}">
-                        </div>
-                        <div class="col-md-6 form-group">
-                            <label>Check-in Ditutup</label>
-                            <input class="form-control" name="checkin_closes_at" type="datetime-local" value="{{ old('checkin_closes_at', $period->checkin_closes_at?->format('Y-m-d\\TH:i')) }}">
-                        </div>
-                        <div class="col-md-4 form-group">
-                            <label>Radius</label>
-                            <input class="form-control" name="checkin_radius_meter" type="number" min="100" max="1000" value="{{ old('checkin_radius_meter', $period->checkin_radius_meter ?: 300) }}">
-                        </div>
-                        <div class="col-md-4 form-group">
-                            <label>Latitude</label>
+                </div>
+                <details class="form-more" @if (! $hasCoordinate) open @endif>
+                    <summary>Titik lokasi check-in (GPS)</summary>
+                    <div class="row g-3 mt-1">
+                        <div class="col-md-4">
+                            <label class="form-label">Latitude</label>
                             <input class="form-control" name="checkin_latitude" type="number" step="0.0000001" value="{{ old('checkin_latitude', $period->checkin_latitude) }}" placeholder="-0.4690">
                         </div>
-                        <div class="col-md-4 form-group">
-                            <label>Longitude</label>
+                        <div class="col-md-4">
+                            <label class="form-label">Longitude</label>
                             <input class="form-control" name="checkin_longitude" type="number" step="0.0000001" value="{{ old('checkin_longitude', $period->checkin_longitude) }}" placeholder="117.1436">
                         </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Radius (meter)</label>
+                            <input class="form-control" name="checkin_radius_meter" type="number" min="100" max="1000" value="{{ old('checkin_radius_meter', $period->checkin_radius_meter ?: 300) }}">
+                        </div>
                     </div>
+                    <div class="form-hint mt-8">Salin koordinat dari Google Maps: klik kanan titik gedung, lalu klik angka koordinatnya.</div>
+                </details>
+            </section>
 
-                    <h3 class="section-title">Isi Undangan</h3>
-                    <div class="form-group">
-                        <label>Susunan Acara</label>
-                        <textarea class="form-control" name="agenda_items" rows="8" placeholder="Pembukaan&#10;Prosesi Yudisium&#10;a. Pembacaan SK Yudisium&#10;b. Penyerahan Medali dan Sertifikat Yudisium">{{ $agendaText }}</textarea>
+            <section class="form-section" id="bagian-isi">
+                <header class="form-section__head">
+                    <span class="form-section__num">4</span>
+                    <div>
+                        <h3 class="form-section__title">Isi undangan</h3>
+                        <p class="form-section__desc">Berlaku untuk semua kategori. Teks pembuka per kategori diatur di menu Kategori &amp; Teks Undangan.</p>
                     </div>
-                    <div class="form-group">
-                        <label>Catatan Undangan</label>
-                        <textarea class="form-control" name="event_notes" rows="4" placeholder="Satu catatan per baris">{{ $notesText }}</textarea>
-                    </div>
+                </header>
+                <div class="form-group">
+                    <label class="form-label">Susunan acara</label>
+                    <textarea class="form-control" name="agenda_items" rows="8" placeholder="Pembukaan&#10;Prosesi Yudisium&#10;a. Pembacaan SK Yudisium&#10;b. Penyerahan Medali dan Sertifikat Yudisium">{{ $agendaText }}</textarea>
+                    <div class="form-hint">Satu acara per baris. Awali dengan <code>a.</code>, <code>b.</code>, atau <code>-</code> untuk sub-acara.</div>
+                </div>
+                <div class="form-group mb-0">
+                    <label class="form-label">Catatan untuk tamu</label>
+                    <textarea class="form-control" name="event_notes" rows="4" placeholder="Hadir 30 menit sebelum acara dimulai.">{{ $notesText }}</textarea>
+                    <div class="form-hint">Satu catatan per baris, misalnya aturan pakaian atau jam kedatangan.</div>
+                </div>
+            </section>
 
-                    <h3 class="section-title">Tanda Tangan</h3>
-                    <div class="row">
-                        <div class="col-md-6 form-group">
-                            <label>Kota</label>
-                            <input class="form-control" name="signature_city" value="{{ old('signature_city', $period->signature_city ?: 'Samarinda') }}" placeholder="Samarinda">
-                        </div>
-                        <div class="col-md-6 form-group">
-                            <label>Nama</label>
-                            <input class="form-control" name="signer_name" value="{{ old('signer_name', $period->signer_name) }}" placeholder="Nama dekan / pejabat">
-                        </div>
-                        <div class="col-md-12 form-group">
-                            <label>Jabatan</label>
-                            <input class="form-control" name="signer_title" value="{{ old('signer_title', $period->signer_title ?: 'Dekan Fakultas Teknik Universitas Mulawarman') }}" placeholder="Dekan Fakultas Teknik Universitas Mulawarman">
-                        </div>
+            <section class="form-section" id="bagian-ttd">
+                <header class="form-section__head">
+                    <span class="form-section__num">5</span>
+                    <div>
+                        <h3 class="form-section__title">Penanda tangan</h3>
+                        <p class="form-section__desc">Nama dan jabatan di bagian bawah undangan.</p>
                     </div>
+                </header>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Nama penanda tangan</label>
+                        <input class="form-control" name="signer_name" value="{{ old('signer_name', $period->signer_name) }}" placeholder="Nama dekan / pejabat">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Kota</label>
+                        <input class="form-control" name="signature_city" value="{{ old('signature_city', $period->signature_city ?: 'Samarinda') }}" placeholder="Samarinda">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Jabatan</label>
+                        <input class="form-control" name="signer_title" value="{{ old('signer_title', $period->signer_title ?: 'Dekan Fakultas Teknik Universitas Mulawarman') }}" placeholder="Dekan Fakultas Teknik Universitas Mulawarman">
+                    </div>
+                </div>
+            </section>
 
-                    <h3 class="section-title">Status</h3>
-                    <div class="row">
-                        <div class="col-md-4 form-group">
-                            <label class="fancy-checkbox">
-                                <input type="hidden" name="checkin_location_required" value="0">
-                                <input name="checkin_location_required" type="checkbox" value="1" @checked((string) old('checkin_location_required', $period->exists ? (int) $period->checkin_location_required : 1) === '1')>
-                                <span>Validasi lokasi</span>
-                            </label>
-                        </div>
-                        <div class="col-md-4 form-group">
-                            <label class="fancy-checkbox">
-                                <input type="hidden" name="is_active" value="0">
-                                <input name="is_active" type="checkbox" value="1" @checked((string) old('is_active', $period->exists ? (int) $period->is_active : 1) === '1')>
-                                <span>Event aktif</span>
-                            </label>
-                        </div>
-                        <div class="col-md-4 form-group">
-                            <label class="fancy-checkbox">
-                                <input type="hidden" name="is_published" value="0">
-                                <input name="is_published" type="checkbox" value="1" @checked((string) old('is_published', $period->exists ? (int) $period->is_published : 1) === '1')>
-                                <span>Tampil publik</span>
-                            </label>
-                        </div>
+            <section class="form-section" id="status">
+                <header class="form-section__head">
+                    <span class="form-section__num">6</span>
+                    <div>
+                        <h3 class="form-section__title">Status event</h3>
+                        <p class="form-section__desc">Menentukan apakah undangan bisa dibuka tamu.</p>
                     </div>
-
-                    <div class="autosave-note" data-autosave-inline>
-                        <i class="fa fa-clock-o"></i>
-                        <span>Perubahan akan tersimpan otomatis.</span>
+                </header>
+                <div class="d-grid gap-3">
+                    <div class="form-switch-row">
+                        <input type="hidden" name="is_active" value="0">
+                        <input class="form-check-input" id="eventIsActive" name="is_active" type="checkbox" role="switch" value="1" @checked((string) old('is_active', $period->exists ? (int) $period->is_active : 1) === '1')>
+                        <label for="eventIsActive">
+                            <strong>Event aktif</strong>
+                            <span>Undangan utama dan check-in memakai event ini. Hanya satu event yang bisa aktif: event lain otomatis dinonaktifkan.</span>
+                        </label>
                     </div>
-                </form>
-            </div>
-        </div>
+                    <div class="form-switch-row">
+                        <input type="hidden" name="is_published" value="0">
+                        <input class="form-check-input" id="eventIsPublished" name="is_published" type="checkbox" role="switch" value="1" @checked((string) old('is_published', $period->exists ? (int) $period->is_published : 1) === '1')>
+                        <label for="eventIsPublished">
+                            <strong>Tampil di halaman publik</strong>
+                            <span>Event muncul di arsip undangan publik.</span>
+                        </label>
+                    </div>
+                </div>
+            </section>
+        </form>
     </div>
 
-    <div class="col-xl-7 col-lg-6 col-md-12">
+    <div class="col-xxl-6 col-xl-5 col-12">
         <div class="preview-shell">
             <div class="preview-card">
                 <div class="preview-toolbar">
                     <div>
-                        <h2>Live Preview Undangan</h2>
-                        <span>Mengikuti UI undangan publik yang sedang dipakai</span>
+                        <h2>Preview undangan</h2>
+                        <span>Tampilan seperti yang dilihat tamu</span>
                     </div>
                     <span data-preview-status>Otomatis</span>
                 </div>
@@ -423,6 +493,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     @include('pages.partials.invitation-styles')
     <style>
+        .mini-brand img { width: 44px; height: 44px; object-fit: contain; }
+
         body.opened {
             padding: 12px;
         }
@@ -459,8 +531,8 @@
         <section class="panel cover" id="cover">
             <p class="label">Undangan</p>
             <h1>Yudisium Fakultas Teknik</h1>
-            <div class="logo-frame">
-                <img class="logo" src="{{ asset('Unmul.png') }}" alt="Logo Universitas Mulawarman">
+            <div class="cover-logo-wrap">
+                <img class="cover-logo logo" src="{{ asset('Unmul.png') }}" alt="Logo Universitas Mulawarman">
             </div>
             <p class="meta">__COVER_TEXT__</p>
             <p class="guest-label">Kepada Yth.</p>
