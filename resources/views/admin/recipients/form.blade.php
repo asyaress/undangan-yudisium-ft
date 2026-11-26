@@ -63,282 +63,30 @@
     </a>
 @endsection
 
+{{-- Form cards: edudash/add-new-student — template preview JANGAN diubah --}}
 @push('head')
     <style>
-        .recipient-editor-grid {
-            align-items: flex-start;
-        }
-
-        .recipient-editor-card .section-title {
-            margin: 18px 0 12px;
-            padding-top: 14px;
-            border-top: 1px solid #eef0f3;
-            color: #111827;
-            font-size: 14px;
-            font-weight: 800;
-        }
-
-        .recipient-editor-card .section-title:first-child {
-            margin-top: 0;
-            padding-top: 0;
-            border-top: 0;
-        }
-
-        .recipient-editor-card .context-hint {
-            display: block;
-            margin: 4px 0 10px;
-            color: #6b7280;
-            font-size: 12px;
-            line-height: 1.5;
-            text-transform: none;
-            letter-spacing: 0;
-            font-weight: 600;
-        }
-
-        .role-row + .role-row {
-            margin-top: 10px;
-        }
-
-        .role-row__fields {
-            display: grid;
-            gap: 8px;
-        }
-
-        .role-row__meta {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-        }
-
-        .role-row__display {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            margin: 0;
-            color: #374151;
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 0;
-            text-transform: none;
-        }
-
-        .role-row__remove {
-            appearance: none;
-            border: 0;
-            background: transparent;
-            color: #b91c1c;
-            cursor: pointer;
-            font-size: 12px;
-            font-weight: 700;
-            line-height: 1;
-            padding: 4px 0;
-            white-space: nowrap;
-        }
-
-        .role-row__remove:hover,
-        .role-row__remove:focus-visible {
-            color: #991b1b;
-            outline: 0;
-            text-decoration: underline;
-        }
-
-        .role-row__remove:disabled {
-            color: #9ca3af;
-            cursor: not-allowed;
-            text-decoration: none;
-        }
-
-        .recipient-editor-card .form-control {
-            border-color: #e5e7eb;
-            border-radius: 6px;
-            color: #111827;
-        }
-
-        .recipient-editor-card .form-control:focus {
-            border-color: #d97706;
-            box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.12);
-        }
-
-        .auto-link,
-        .autosave-note,
-        .context-hint {
-            display: block;
-            margin-top: 8px;
-            padding: 10px 12px;
-            border-radius: 6px;
-            font-size: 12px;
-            line-height: 1.6;
-        }
-
-        .auto-link {
-            border: 1px solid #fed7aa;
-            background: #fff7ed;
-            color: #92400e;
-            overflow-wrap: anywhere;
-        }
-
-        .autosave-note,
-        .context-hint {
-            border: 1px solid #e5e7eb;
-            background: #f8fafc;
-            color: #6b7280;
-            font-weight: 700;
-        }
-
-        .autosave-note {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .autosave-note i {
-            color: #d97706;
-        }
-
-        .preview-shell {
-            position: sticky;
-            top: 84px;
-        }
-
-        .preview-card {
-            overflow: hidden;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            background: #fff;
-        }
-
-        .preview-toolbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 12px 14px;
-            border-bottom: 1px solid #eef0f3;
-        }
-
-        .preview-toolbar h2 {
-            margin: 0;
-            color: #111827;
-            font-size: 15px;
-            font-weight: 800;
-        }
-
-        .preview-toolbar span {
-            color: #6b7280;
-            font-size: 12px;
-        }
-
-        .preview-frame-wrap {
-            background: #f3f4f6;
-            padding: 14px;
-        }
-
-        .preview-frame {
-            width: 100%;
-            height: 720px;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            background: #f3f4f6;
-        }
-
-        .recipient-toast-stack {
-            position: fixed;
-            top: 82px;
-            right: 22px;
-            z-index: 9999;
-            display: grid;
-            gap: 10px;
-            width: min(360px, calc(100vw - 32px));
-            pointer-events: none;
-        }
-
-        .recipient-toast {
-            display: grid;
-            grid-template-columns: 34px minmax(0, 1fr);
-            gap: 10px;
-            align-items: center;
-            padding: 12px 14px;
-            border: 1px solid #e5e7eb;
-            border-left: 4px solid #d97706;
-            border-radius: 8px;
-            background: #fff;
-            box-shadow: 0 14px 38px rgba(15, 23, 42, 0.16);
-            color: #111827;
-            opacity: 0;
-            transform: translateY(-8px);
-            animation: recipientToastIn 180ms ease-out forwards;
-        }
-
-        .recipient-toast.is-success {
-            border-left-color: #0f766e;
-        }
-
-        .recipient-toast.is-error {
-            border-left-color: #b91c1c;
-        }
-
-        .recipient-toast-icon {
-            width: 34px;
-            height: 34px;
-            border-radius: 999px;
-            display: grid;
-            place-items: center;
-            background: #fff7ed;
-            color: #d97706;
-        }
-
-        .recipient-toast.is-success .recipient-toast-icon {
-            background: rgba(15, 118, 110, 0.1);
-            color: #0f766e;
-        }
-
-        .recipient-toast.is-error .recipient-toast-icon {
-            background: rgba(185, 28, 28, 0.1);
-            color: #b91c1c;
-        }
-
-        .recipient-toast-title {
-            margin: 0;
-            font-size: 13px;
-            font-weight: 800;
-            line-height: 1.3;
-        }
-
-        .recipient-toast-message {
-            margin: 2px 0 0;
-            color: #6b7280;
-            font-size: 12px;
-            line-height: 1.45;
-        }
-
-        @keyframes recipientToastIn {
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
+        .role-row + .role-row { margin-top: 10px; }
+        .role-row__fields { display: grid; gap: 8px; }
+        .role-row__meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .role-row__display { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 12px; font-weight: 700; }
+        .role-row__remove { appearance: none; border: 0; background: transparent; color: var(--danger-600, #b91c1c); cursor: pointer; font-size: 12px; font-weight: 700; padding: 4px 0; white-space: nowrap; }
+        .role-row__remove:disabled { color: #9ca3af; cursor: not-allowed; }
+        .preview-shell { position: sticky; top: 84px; }
+        .preview-frame { width: 100%; height: 720px; border: 1px solid var(--neutral-200, #e5e7eb); border-radius: 8px; background: #f3f4f6; }
+        .recipient-toast-stack { position: fixed; top: 82px; right: 22px; z-index: 9999; display: grid; gap: 10px; width: min(360px, calc(100vw - 32px)); pointer-events: none; }
+        .recipient-toast { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: center; padding: 12px 14px; border: 1px solid #e5e7eb; border-left: 4px solid #25A194; border-radius: 8px; background: #fff; box-shadow: 0 14px 38px rgba(15, 23, 42, 0.16); opacity: 0; transform: translateY(-8px); animation: recipientToastIn 180ms ease-out forwards; }
+        .recipient-toast.is-success { border-left-color: #0f766e; }
+        .recipient-toast.is-error { border-left-color: #b91c1c; }
+        .recipient-toast-icon { width: 34px; height: 34px; border-radius: 999px; display: grid; place-items: center; background: rgba(37,161,148,.12); color: #25A194; }
+        .recipient-toast.is-success .recipient-toast-icon { background: rgba(15, 118, 110, 0.1); color: #0f766e; }
+        .recipient-toast.is-error .recipient-toast-icon { background: rgba(185, 28, 28, 0.1); color: #b91c1c; }
+        .recipient-toast-title { margin: 0; font-size: 13px; font-weight: 800; }
+        .recipient-toast-message { margin: 2px 0 0; color: #6b7280; font-size: 12px; }
+        @keyframes recipientToastIn { to { opacity: 1; transform: translateY(0); } }
         @media (max-width: 991px) {
-            .preview-shell {
-                position: static;
-            }
-
-            .preview-frame {
-                height: min(70vh, 520px);
-            }
-        }
-
-        @media (max-width: 640px) {
-            .preview-toolbar {
-                align-items: flex-start;
-                flex-direction: column;
-            }
-
-            .role-row__display,
-            .role-row__remove {
-                min-height: 44px;
-            }
+            .preview-shell { position: static; }
+            .preview-frame { height: min(70vh, 520px); }
         }
     </style>
 @endpush
@@ -348,14 +96,14 @@
 
 <div class="recipient-toast-stack" id="recipientToastStack" aria-live="polite" aria-atomic="true"></div>
 
-<div class="form-savebar" data-autosave-inline>
+<div class="alert alert-primary d-flex align-items-center gap-2 mb-24" data-autosave-inline role="status">
     <i class="fa fa-clock-o"></i>
     <span>Perubahan akan tersimpan otomatis setelah nama terisi.</span>
 </div>
 
-<div class="row g-4 recipient-editor-grid">
+<div class="row gy-4 align-items-start">
     <div class="col-xxl-6 col-xl-7 col-12">
-        <form method="post" action="{{ $formAction }}" id="recipientEditorForm" class="recipient-editor-card form-stack" data-store-url="{{ route('admin.recipients.store') }}" data-update-url="{{ $isEdit ? route('admin.recipients.update', $recipient) : '' }}" data-recipient-id="{{ $recipient->id }}">
+        <form method="post" action="{{ $formAction }}" id="recipientEditorForm" data-store-url="{{ route('admin.recipients.store') }}" data-update-url="{{ $isEdit ? route('admin.recipients.update', $recipient) : '' }}" data-recipient-id="{{ $recipient->id }}">
             @csrf
             @if ($method === 'PUT')
                 <input type="hidden" name="_method" value="PUT" data-method-field>
@@ -363,120 +111,117 @@
             <input type="hidden" name="period_id" value="{{ $selectedPeriod?->id }}">
             <input type="hidden" name="category_id" value="{{ $category->id }}">
 
-            <div class="ws-context mb-0" style="flex-wrap:nowrap">
+            <div class="alert alert-info d-flex align-items-center gap-2 mb-24" role="alert">
                 <i class="ri-team-line"></i>
                 <span>Kategori <strong>{{ $category->title }}</strong> · {{ $selectedPeriod?->name }}</span>
             </div>
 
-            <section class="form-section">
-                <header class="form-section__head">
-                    <span class="form-section__num">1</span>
-                    <div>
-                        <h3 class="form-section__title">Data tamu</h3>
-                        <p class="form-section__desc">Nama tampil di halaman depan undangan, diawali sapaan.</p>
-                    </div>
-                </header>
-                <div class="row g-3">
-                    @if ($category->usesNipAccess())
-                        <div class="col-12">
-                            <label class="form-label">NIP <span class="text-danger-600">*</span></label>
-                            <input class="form-control" name="identifier" value="{{ $identifier }}" placeholder="NIP tanpa spasi" inputmode="numeric" required>
-                            <div class="form-hint">Tamu mengetik NIP ini untuk membuka undangan.</div>
+            <div class="shadow-1 radius-12 bg-base overflow-hidden mb-24">
+                <div class="card-header border-bottom bg-base py-16 px-24">
+                    <h6 class="text-lg fw-semibold mb-0"><span class="bg-primary-50 text-primary-600 px-10 py-4 radius-4 me-8">1</span> Data tamu</h6>
+                    <p class="text-sm text-secondary-light mb-0 mt-4">Nama tampil di halaman depan undangan, diawali sapaan.</p>
+                </div>
+                <div class="card-body p-20">
+                    <div class="row gy-3">
+                        @if ($category->usesNipAccess())
+                            <div class="col-12">
+                                <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">NIP <span class="text-danger-600">*</span></label>
+                                <input class="form-control" name="identifier" value="{{ $identifier }}" placeholder="NIP tanpa spasi" inputmode="numeric" required>
+                                <p class="text-sm text-secondary-light mt-8 mb-0">Tamu mengetik NIP ini untuk membuka undangan.</p>
+                            </div>
+                        @endif
+                        <div class="col-md-4">
+                            <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Sapaan</label>
+                            <select class="form-control form-select" name="salutation">
+                                <option value="" @selected(! $salutation)>Tanpa sapaan</option>
+                                <option value="Bapak" @selected($salutation === 'Bapak')>Bapak</option>
+                                <option value="Ibu" @selected($salutation === 'Ibu')>Ibu</option>
+                                <option value="Saudara/i" @selected($salutation === 'Saudara/i')>Saudara/i</option>
+                            </select>
                         </div>
-                    @endif
-                    <div class="col-md-4">
-                        <label class="form-label">Sapaan</label>
-                        <select class="form-select" name="salutation">
-                            <option value="" @selected(! $salutation)>Tanpa sapaan</option>
-                            <option value="Bapak" @selected($salutation === 'Bapak')>Bapak</option>
-                            <option value="Ibu" @selected($salutation === 'Ibu')>Ibu</option>
-                            <option value="Saudara/i" @selected($salutation === 'Saudara/i')>Saudara/i</option>
-                        </select>
-                    </div>
-                    <div class="col-md-8">
-                        <label class="form-label">Nama lengkap &amp; gelar <span class="text-danger-600">*</span></label>
-                        <input class="form-control" name="name" value="{{ $recipientName }}" placeholder="Dr. Nama Lengkap, S.T., M.T." required>
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label">Catatan (opsional)</label>
-                        <input class="form-control" name="context_note" value="{{ $contextNote }}" placeholder="Contoh: Orang tua dari ...">
-                        <div class="form-hint">Hanya terlihat oleh admin.</div>
+                        <div class="col-md-8">
+                            <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Nama lengkap &amp; gelar <span class="text-danger-600">*</span></label>
+                            <input class="form-control" name="name" value="{{ $recipientName }}" placeholder="Dr. Nama Lengkap, S.T., M.T." required>
+                        </div>
+                        <div class="col-12">
+                            <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Catatan (opsional)</label>
+                            <input class="form-control" name="context_note" value="{{ $contextNote }}" placeholder="Contoh: Orang tua dari ...">
+                            <p class="text-sm text-secondary-light mt-8 mb-0">Hanya terlihat oleh admin.</p>
+                        </div>
                     </div>
                 </div>
-            </section>
+            </div>
 
-            <section class="form-section">
-                <header class="form-section__head">
-                    <span class="form-section__num">2</span>
-                    <div>
-                        <h3 class="form-section__title">Jabatan</h3>
-                        <p class="form-section__desc">Satu orang tetap satu undangan. Bila punya beberapa jabatan, pilih satu yang tampil di undangan.</p>
-                    </div>
-                </header>
-                <div class="form-group mb-0" data-role-list>
-                    <div data-role-rows>
-                        @foreach ($roleRows as $index => $roleRow)
-                            <div class="role-row" data-role-row>
-                                <input type="hidden" name="roles[{{ $index }}][category_id]" value="{{ $roleRow['category_id'] ?? $category->id }}">
-                                <div class="role-row__fields">
-                                    <input class="form-control" name="roles[{{ $index }}][position]" value="{{ $roleRow['position'] ?? '' }}" placeholder="Contoh: Ketua Senat / Kepala Laboratorium">
-                                    <div class="role-row__meta">
-                                        <label class="role-row__display">
-                                            <input type="radio" name="display_role" value="{{ $index }}" @checked($displayRoleIndex === $index)>
-                                            Tampilkan di undangan
-                                        </label>
-                                        <button class="role-row__remove" type="button" data-remove-role @disabled(count($roleRows) < 2)>
-                                            <i class="fa fa-trash"></i> Hapus
-                                        </button>
+            <div class="shadow-1 radius-12 bg-base overflow-hidden mb-24">
+                <div class="card-header border-bottom bg-base py-16 px-24">
+                    <h6 class="text-lg fw-semibold mb-0"><span class="bg-primary-50 text-primary-600 px-10 py-4 radius-4 me-8">2</span> Jabatan</h6>
+                    <p class="text-sm text-secondary-light mb-0 mt-4">Satu orang tetap satu undangan. Bila punya beberapa jabatan, pilih satu yang tampil di undangan.</p>
+                </div>
+                <div class="card-body p-20">
+                    <div class="mb-0" data-role-list>
+                        <div data-role-rows>
+                            @foreach ($roleRows as $index => $roleRow)
+                                <div class="role-row" data-role-row>
+                                    <input type="hidden" name="roles[{{ $index }}][category_id]" value="{{ $roleRow['category_id'] ?? $category->id }}">
+                                    <div class="role-row__fields">
+                                        <input class="form-control" name="roles[{{ $index }}][position]" value="{{ $roleRow['position'] ?? '' }}" placeholder="Contoh: Ketua Senat / Kepala Laboratorium">
+                                        <div class="role-row__meta">
+                                            <label class="role-row__display">
+                                                <input type="radio" name="display_role" value="{{ $index }}" @checked($displayRoleIndex === $index)>
+                                                Tampilkan di undangan
+                                            </label>
+                                            <button class="role-row__remove" type="button" data-remove-role @disabled(count($roleRows) < 2)>
+                                                <i class="fa fa-trash"></i> Hapus
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                        @endforeach
+                            @endforeach
+                        </div>
+                        <button class="btn btn-outline-primary-600 btn-sm mt-12" type="button" data-add-role>
+                            <i class="fa fa-plus"></i> Tambah jabatan
+                        </button>
+                        <input type="hidden" name="position" value="{{ $position }}">
                     </div>
-                    <button class="btn btn-outline-primary-600 btn-sm mt-2" type="button" data-add-role>
-                        <i class="fa fa-plus"></i> Tambah jabatan
-                    </button>
-                    <input type="hidden" name="position" value="{{ $position }}">
                 </div>
-            </section>
+            </div>
 
-            <section class="form-section">
-                <header class="form-section__head">
-                    <span class="form-section__num">3</span>
-                    <div>
-                        <h3 class="form-section__title">Link undangan</h3>
-                        <p class="form-section__desc">
-                            @if ($category->usesPrivateAccess())
-                                Link pribadi dibuat otomatis setelah nama tersimpan. Bagikan link ini hanya ke tamu yang bersangkutan.
-                            @elseif ($category->usesNipAccess())
-                                Bagikan link kategori ini. Tamu membuka undangan dengan NIP di atas.
-                            @else
-                                Bagikan link kategori ini. Tamu membuka undangan dengan mencari namanya.
-                            @endif
-                        </p>
-                    </div>
-                </header>
-                <div class="auto-link">
-                    <strong data-auto-link id="recipientAutoLink">{{ $invitationUrl }}</strong>
+            <div class="shadow-1 radius-12 bg-base overflow-hidden">
+                <div class="card-header border-bottom bg-base py-16 px-24">
+                    <h6 class="text-lg fw-semibold mb-0"><span class="bg-primary-50 text-primary-600 px-10 py-4 radius-4 me-8">3</span> Link undangan</h6>
+                    <p class="text-sm text-secondary-light mb-0 mt-4">
+                        @if ($category->usesPrivateAccess())
+                            Link pribadi dibuat otomatis setelah nama tersimpan. Bagikan link ini hanya ke tamu yang bersangkutan.
+                        @elseif ($category->usesNipAccess())
+                            Bagikan link kategori ini. Tamu membuka undangan dengan NIP di atas.
+                        @else
+                            Bagikan link kategori ini. Tamu membuka undangan dengan mencari namanya.
+                        @endif
+                    </p>
                 </div>
-                <button class="btn btn-primary-600 btn-sm mt-12 d-inline-flex align-items-center gap-2" type="button" data-copy="recipientAutoLink">
-                    <i class="ri-file-copy-line"></i> Salin link
-                </button>
-            </section>
+                <div class="card-body p-20">
+                    <div class="bg-warning-50 border border-warning-200 radius-8 px-16 py-12 text-sm" style="overflow-wrap:anywhere">
+                        <strong data-auto-link id="recipientAutoLink">{{ $invitationUrl }}</strong>
+                    </div>
+                    <button class="btn btn-primary-600 btn-sm mt-12 d-inline-flex align-items-center gap-2" type="button" data-copy="recipientAutoLink">
+                        <i class="ri-file-copy-line"></i> Salin link
+                    </button>
+                </div>
+            </div>
         </form>
     </div>
 
     <div class="col-xxl-6 col-xl-5 col-12">
         <div class="preview-shell">
-            <div class="preview-card">
-                <div class="preview-toolbar">
+            <div class="shadow-1 radius-12 bg-base overflow-hidden">
+                <div class="card-header border-bottom bg-base py-16 px-24 d-flex align-items-center justify-content-between gap-3 flex-wrap">
                     <div>
-                        <h2>Preview undangan</h2>
-                        <span>Tampilan yang akan dilihat tamu ini</span>
+                        <h6 class="text-lg fw-semibold mb-0">Preview undangan</h6>
+                        <p class="text-sm text-secondary-light mb-0">Tampilan yang akan dilihat tamu ini</p>
                     </div>
-                    <span data-preview-status>Otomatis</span>
+                    <span class="text-sm text-secondary-light" data-preview-status>Otomatis</span>
                 </div>
-                <div class="preview-frame-wrap">
+                <div class="card-body p-16 bg-neutral-50">
                     <iframe class="preview-frame" id="recipientPreviewFrame" title="Preview undangan tamu"></iframe>
                 </div>
             </div>
