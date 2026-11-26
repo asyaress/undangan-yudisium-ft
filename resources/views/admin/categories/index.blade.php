@@ -1,3 +1,4 @@
+{{-- Daftar: edudash/student-list | Statistik: edudash/index --}}
 @extends('layouts.dashboard')
 
 @section('title', 'Kategori & Teks Undangan')
@@ -40,47 +41,67 @@
 @else
     <div class="row gy-4 mb-24">
         <div class="col-sm-6 col-xl-3">
-            <div class="card shadow-1 radius-8 h-100">
+            <div class="card shadow-1 radius-8 gradient-bg-end-1 h-100">
                 <div class="card-body p-20">
-                    <p class="text-sm text-secondary-light mb-8">Total kategori</p>
-                    <h5 class="mb-0">{{ number_format($categories->count()) }}</h5>
+                    <div class="d-flex flex-wrap align-items-center gap-3 mb-16">
+                        <div class="w-44-px h-44-px bg-warning-600 rounded-circle d-flex justify-content-center align-items-center text-white text-xl">
+                            <i class="ri-price-tag-3-line"></i>
+                        </div>
+                        <p class="fw-medium text-primary-light mb-1">Total kategori</p>
+                    </div>
+                    <h6 class="mb-0">{{ number_format($categories->count()) }}</h6>
                 </div>
             </div>
         </div>
         <div class="col-sm-6 col-xl-3">
-            <div class="card shadow-1 radius-8 h-100">
+            <div class="card shadow-1 radius-8 gradient-bg-end-2 h-100">
                 <div class="card-body p-20">
-                    <p class="text-sm text-secondary-light mb-8">Punya daftar tamu</p>
-                    <h5 class="mb-0">{{ number_format($categories->filter->usesRecipientDataAccess()->count()) }}</h5>
+                    <div class="d-flex flex-wrap align-items-center gap-3 mb-16">
+                        <div class="w-44-px h-44-px bg-success-600 rounded-circle d-flex justify-content-center align-items-center text-white text-xl">
+                            <i class="ri-team-line"></i>
+                        </div>
+                        <p class="fw-medium text-primary-light mb-1">Punya daftar tamu</p>
+                    </div>
+                    <h6 class="mb-0">{{ number_format($categories->filter->usesRecipientDataAccess()->count()) }}</h6>
                 </div>
             </div>
         </div>
         <div class="col-sm-6 col-xl-3">
-            <div class="card shadow-1 radius-8 h-100">
+            <div class="card shadow-1 radius-8 gradient-bg-end-3 h-100">
                 <div class="card-body p-20">
-                    <p class="text-sm text-secondary-light mb-8">Satu link bersama</p>
-                    <h5 class="mb-0">{{ number_format($categories->reject->usesPrivateAccess()->count()) }}</h5>
+                    <div class="d-flex flex-wrap align-items-center gap-3 mb-16">
+                        <div class="w-44-px h-44-px bg-info-600 rounded-circle d-flex justify-content-center align-items-center text-white text-xl">
+                            <i class="ri-links-line"></i>
+                        </div>
+                        <p class="fw-medium text-primary-light mb-1">Satu link bersama</p>
+                    </div>
+                    <h6 class="mb-0">{{ number_format($categories->reject->usesPrivateAccess()->count()) }}</h6>
                 </div>
             </div>
         </div>
         <div class="col-sm-6 col-xl-3">
-            <div class="card shadow-1 radius-8 h-100">
+            <div class="card shadow-1 radius-8 gradient-bg-end-4 h-100">
                 <div class="card-body p-20">
-                    <p class="text-sm text-secondary-light mb-8">Minta konfirmasi hadir</p>
-                    <h5 class="mb-0">{{ number_format($categories->filter->requiresRsvp()->count()) }}</h5>
+                    <div class="d-flex flex-wrap align-items-center gap-3 mb-16">
+                        <div class="w-44-px h-44-px bg-primary-600 rounded-circle d-flex justify-content-center align-items-center text-white text-xl">
+                            <i class="ri-checkbox-circle-line"></i>
+                        </div>
+                        <p class="fw-medium text-primary-light mb-1">Minta konfirmasi hadir</p>
+                    </div>
+                    <h6 class="mb-0">{{ number_format($categories->filter->requiresRsvp()->count()) }}</h6>
                 </div>
             </div>
         </div>
     </div>
 
-    <div class="card shadow-1 radius-8 admin-table-card">
-        <div class="card-body p-0">
-            <div class="d-flex align-items-center justify-content-between flex-wrap gap-16 px-20 py-16 border-bottom border-neutral-200">
+    <div class="card h-100">
+        <div class="card-body p-0 dataTable-wrapper">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-16 px-20 py-12 border-bottom border-neutral-200">
                 <div>
                     <h6 class="fw-semibold mb-0">Daftar Kategori</h6>
-                    <p class="admin-muted mb-0 mt-4">{{ $selectedPeriod->name }}</p>
+                    <p class="text-sm text-secondary-light mb-0 mt-4">{{ $selectedPeriod->name }}</p>
                 </div>
-                <span class="admin-chip admin-chip--info">{{ $categories->count() }} kategori</span>
+                <span class="bg-info-100 text-info-600 px-12 py-4 radius-4 fw-medium text-sm">{{ $categories->count() }} kategori</span>
             </div>
 
             @if ($categories->isEmpty())
@@ -92,8 +113,8 @@
                     'ctaLabel' => 'Tambah Kategori',
                 ])
             @else
-                <div class="table-responsive">
-                    <table class="table bordered-table mb-0" id="categoriesTable">
+                <div class="p-0 table-responsive">
+                    <table class="table bordered-table mb-0 data-table" id="categoriesTable">
                         <thead>
                             <tr>
                                 <th scope="col">Urutan</th>
@@ -112,33 +133,31 @@
                                         ? $categoryInviteUrl.'&ref=TOKEN_UNIK'
                                         : $categoryInviteUrl;
                                     $categoryLinkId = 'category-link-'.$category->id;
+                                    $accessInfo = match ($category->access_mode) {
+                                        \App\Models\InvitationCategory::ACCESS_NIM => ['Masuk dengan NIM', 'Satu link, mahasiswa mengetik NIM'],
+                                        \App\Models\InvitationCategory::ACCESS_NIP => ['Masuk dengan NIP', 'Satu link, tamu mengetik NIP'],
+                                        \App\Models\InvitationCategory::ACCESS_NAME => ['Masuk dengan nama', 'Satu link, tamu mencari namanya'],
+                                        \App\Models\InvitationCategory::ACCESS_PUBLIC => ['Terbuka untuk umum', 'Siapa pun dengan link bisa membuka'],
+                                        default => ['Link pribadi per tamu', 'Setiap tamu mendapat link sendiri'],
+                                    };
+                                    $hasGuestList = $category->usesRecipientDataAccess();
                                 @endphp
                                 <tr>
                                     <td>
                                         <span class="fw-semibold text-primary-light">{{ $category->sort_order ?: $loop->iteration }}</span>
                                     </td>
-                                    @php
-                                        $accessInfo = match ($category->access_mode) {
-                                            \App\Models\InvitationCategory::ACCESS_NIM => ['Masuk dengan NIM', 'Satu link, mahasiswa mengetik NIM'],
-                                            \App\Models\InvitationCategory::ACCESS_NIP => ['Masuk dengan NIP', 'Satu link, tamu mengetik NIP'],
-                                            \App\Models\InvitationCategory::ACCESS_NAME => ['Masuk dengan nama', 'Satu link, tamu mencari namanya'],
-                                            \App\Models\InvitationCategory::ACCESS_PUBLIC => ['Terbuka untuk umum', 'Siapa pun dengan link bisa membuka'],
-                                            default => ['Link pribadi per tamu', 'Setiap tamu mendapat link sendiri'],
-                                        };
-                                        $hasGuestList = $category->usesRecipientDataAccess();
-                                    @endphp
                                     <td>
-                                        <a href="{{ route('admin.categories.edit', $category) }}" class="admin-title d-block hover-text-primary">{{ $category->title }}</a>
-                                        <div class="admin-muted">Sapaan: {{ $category->recipient_label }}</div>
+                                        <a href="{{ route('admin.categories.edit', $category) }}" class="text-md fw-medium text-primary-light hover-text-primary d-block">{{ $category->title }}</a>
+                                        <div class="text-sm text-secondary-light">Sapaan: {{ $category->recipient_label }}</div>
                                     </td>
                                     <td>
-                                        <span class="admin-chip {{ $category->usesPrivateAccess() ? 'admin-chip--warn' : 'admin-chip--info' }}">
+                                        <span class="bg-{{ $category->usesPrivateAccess() ? 'warning' : 'info' }}-100 text-{{ $category->usesPrivateAccess() ? 'warning' : 'info' }}-600 px-12 py-4 radius-4 fw-medium text-sm">
                                             {{ $accessInfo[0] }}
                                         </span>
-                                        <div class="admin-muted mt-4">{{ $accessInfo[1] }}</div>
+                                        <div class="text-sm text-secondary-light mt-4">{{ $accessInfo[1] }}</div>
                                     </td>
                                     <td>
-                                        <span class="admin-chip {{ $category->requiresRsvp() ? 'admin-chip--ok' : 'admin-chip--mute' }}">
+                                        <span class="bg-{{ $category->requiresRsvp() ? 'success' : 'neutral' }}-100 text-{{ $category->requiresRsvp() ? 'success' : 'secondary' }}-600 px-12 py-4 radius-4 fw-medium text-sm">
                                             {{ $category->requiresRsvp() ? 'Diminta' : 'Tidak diminta' }}
                                         </span>
                                     </td>
@@ -153,13 +172,13 @@
                                                 <i class="ri-graduation-cap-line"></i> Data mahasiswa
                                             </a>
                                         @else
-                                            <span class="admin-muted">Tanpa daftar tamu</span>
+                                            <span class="text-sm text-secondary-light">Tanpa daftar tamu</span>
                                         @endif
                                     </td>
                                     <td class="text-center">
-                                        <div class="dropdown admin-action-menu d-inline-block">
-                                            <button type="button" class="dropdown-toggle" data-bs-toggle="dropdown" aria-label="Aksi kategori">
-                                                <iconify-icon icon="tabler:dots-vertical" class="text-xl"></iconify-icon>
+                                        <div class="dropdown d-inline-block">
+                                            <button type="button" class="text-primary-light text-xl" data-bs-toggle="dropdown" aria-label="Aksi kategori">
+                                                <iconify-icon icon="tabler:dots-vertical"></iconify-icon>
                                             </button>
                                             <ul class="dropdown-menu dropdown-menu-end border p-12">
                                                 @unless ($category->usesPrivateAccess())

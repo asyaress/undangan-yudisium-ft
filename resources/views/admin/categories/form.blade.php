@@ -37,231 +37,25 @@
     </a>
 @endsection
 
+{{-- Form cards: edudash/add-new-student | Switch: edudash/notification-alert — template preview JANGAN diubah --}}
 @push('head')
     <style>
-        .category-editor-grid {
-            align-items: flex-start;
-        }
-
-        .category-editor-card .section-title {
-            margin: 18px 0 12px;
-            padding-top: 14px;
-            border-top: 1px solid #eef0f3;
-            color: #111827;
-            font-size: 14px;
-            font-weight: 800;
-        }
-
-        .category-editor-card .section-title:first-child {
-            margin-top: 0;
-            padding-top: 0;
-            border-top: 0;
-        }
-
-        .category-editor-card label {
-            color: #4b5563;
-            font-size: 12px;
-            font-weight: 800;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-        }
-
-        .category-editor-card .form-control {
-            border-color: #e5e7eb;
-            border-radius: 6px;
-            color: #111827;
-        }
-
-        .category-editor-card .form-control:focus {
-            border-color: #d97706;
-            box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.12);
-        }
-
-        .auto-url,
-        .sort-info,
-        .autosave-note {
-            display: block;
-            margin-top: 8px;
-            padding: 10px 12px;
-            border-radius: 6px;
-            font-size: 12px;
-            line-height: 1.6;
-        }
-
-        .auto-url {
-            border: 1px solid #fed7aa;
-            background: #fff7ed;
-            color: #92400e;
-            overflow-wrap: anywhere;
-        }
-
-        .sort-info,
-        .autosave-note {
-            border: 1px solid #e5e7eb;
-            background: #f8fafc;
-            color: #6b7280;
-            font-weight: 700;
-        }
-
-        .autosave-note {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-
-        .autosave-note i {
-            color: #d97706;
-        }
-
-        .category-editor-card .context-hint {
-            display: block;
-            margin-top: 6px;
-            color: #6b7280;
-            font-size: 12px;
-            font-weight: 600;
-            letter-spacing: 0;
-            line-height: 1.5;
-            text-transform: none;
-        }
-
-        .preview-shell {
-            position: sticky;
-            top: 84px;
-        }
-
-        .preview-card {
-            overflow: hidden;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            background: #fff;
-        }
-
-        .preview-toolbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 12px 14px;
-            border-bottom: 1px solid #eef0f3;
-        }
-
-        .preview-toolbar h2 {
-            margin: 0;
-            color: #111827;
-            font-size: 15px;
-            font-weight: 800;
-        }
-
-        .preview-toolbar span {
-            color: #6b7280;
-            font-size: 12px;
-        }
-
-        .preview-frame-wrap {
-            background: #f3f4f6;
-            padding: 14px;
-        }
-
-        .preview-frame {
-            width: 100%;
-            height: 720px;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            background: #f3f4f6;
-        }
-
-        .category-toast-stack {
-            position: fixed;
-            top: 82px;
-            right: 22px;
-            z-index: 9999;
-            display: grid;
-            gap: 10px;
-            width: min(360px, calc(100vw - 32px));
-            pointer-events: none;
-        }
-
-        .category-toast {
-            display: grid;
-            grid-template-columns: 34px minmax(0, 1fr);
-            gap: 10px;
-            align-items: center;
-            padding: 12px 14px;
-            border: 1px solid #e5e7eb;
-            border-left: 4px solid #d97706;
-            border-radius: 8px;
-            background: #fff;
-            box-shadow: 0 14px 38px rgba(15, 23, 42, 0.16);
-            color: #111827;
-            opacity: 0;
-            transform: translateY(-8px);
-            animation: categoryToastIn 180ms ease-out forwards;
-        }
-
-        .category-toast.is-success {
-            border-left-color: #0f766e;
-        }
-
-        .category-toast.is-error {
-            border-left-color: #b91c1c;
-        }
-
-        .category-toast-icon {
-            width: 34px;
-            height: 34px;
-            border-radius: 999px;
-            display: grid;
-            place-items: center;
-            background: #fff7ed;
-            color: #d97706;
-        }
-
-        .category-toast.is-success .category-toast-icon {
-            background: rgba(15, 118, 110, 0.1);
-            color: #0f766e;
-        }
-
-        .category-toast.is-error .category-toast-icon {
-            background: rgba(185, 28, 28, 0.1);
-            color: #b91c1c;
-        }
-
-        .category-toast-title {
-            margin: 0;
-            font-size: 13px;
-            font-weight: 800;
-            line-height: 1.3;
-        }
-
-        .category-toast-message {
-            margin: 2px 0 0;
-            color: #6b7280;
-            font-size: 12px;
-            line-height: 1.45;
-        }
-
-        @keyframes categoryToastIn {
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
+        .preview-shell { position: sticky; top: 84px; }
+        .preview-frame { width: 100%; height: 720px; border: 1px solid var(--neutral-200, #e5e7eb); border-radius: 8px; background: #f3f4f6; }
+        .category-toast-stack { position: fixed; top: 82px; right: 22px; z-index: 9999; display: grid; gap: 10px; width: min(360px, calc(100vw - 32px)); pointer-events: none; }
+        .category-toast { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: center; padding: 12px 14px; border: 1px solid #e5e7eb; border-left: 4px solid #25A194; border-radius: 8px; background: #fff; box-shadow: 0 14px 38px rgba(15, 23, 42, 0.16); opacity: 0; transform: translateY(-8px); animation: categoryToastIn 180ms ease-out forwards; }
+        .category-toast.is-success { border-left-color: #0f766e; }
+        .category-toast.is-error { border-left-color: #b91c1c; }
+        .category-toast-icon { width: 34px; height: 34px; border-radius: 999px; display: grid; place-items: center; background: rgba(37,161,148,.12); color: #25A194; }
+        .category-toast.is-success .category-toast-icon { background: rgba(15, 118, 110, 0.1); color: #0f766e; }
+        .category-toast.is-error .category-toast-icon { background: rgba(185, 28, 28, 0.1); color: #b91c1c; }
+        .category-toast-title { margin: 0; font-size: 13px; font-weight: 800; }
+        .category-toast-message { margin: 2px 0 0; color: #6b7280; font-size: 12px; }
+        @keyframes categoryToastIn { to { opacity: 1; transform: translateY(0); } }
+        .access-choice:has(input:checked) { border-color: var(--primary-600, #25A194); background: rgba(37,161,148,.06); }
         @media (max-width: 991px) {
-            .preview-shell {
-                position: static;
-            }
-
-            .preview-frame {
-                height: min(70vh, 520px);
-            }
-        }
-
-        @media (max-width: 640px) {
-            .preview-toolbar {
-                align-items: flex-start;
-                flex-direction: column;
-            }
+            .preview-shell { position: static; }
+            .preview-frame { height: min(70vh, 520px); }
         }
     </style>
 @endpush
@@ -272,7 +66,7 @@
 <div class="category-toast-stack" id="categoryToastStack" aria-live="polite" aria-atomic="true"></div>
 
 @if ($periods->isEmpty())
-    <div class="alert alert-warning">Buat event yudisium terlebih dahulu sebelum menambahkan kategori undangan.</div>
+    <div class="alert alert-warning" role="alert">Buat event yudisium terlebih dahulu sebelum menambahkan kategori undangan.</div>
 @else
     @php
         $currentAccess = old('access_mode', $category->access_mode ?: 'private');
@@ -285,121 +79,130 @@
         ];
     @endphp
 
-    <div class="form-savebar" data-autosave-inline>
+    <div class="alert alert-primary d-flex align-items-center gap-2 mb-24" data-autosave-inline role="status">
         <i class="fa fa-clock-o"></i>
         <span>Perubahan akan tersimpan otomatis setelah judul terisi.</span>
     </div>
 
-    <div class="row g-4 category-editor-grid">
+    <div class="row gy-4 align-items-start">
         <div class="col-xxl-6 col-xl-7 col-12">
-            <form method="post" action="{{ $formAction }}" id="categoryEditorForm" class="category-editor-card form-stack" data-store-url="{{ route('admin.categories.store') }}" data-update-url="{{ $isEdit ? route('admin.categories.update', $category) : '' }}" data-category-id="{{ $category->id }}">
+            <form method="post" action="{{ $formAction }}" id="categoryEditorForm" data-store-url="{{ route('admin.categories.store') }}" data-update-url="{{ $isEdit ? route('admin.categories.update', $category) : '' }}" data-category-id="{{ $category->id }}">
                 @csrf
                 @if ($method === 'PUT')
                     <input type="hidden" name="_method" value="PUT" data-method-field>
                 @endif
 
-                <section class="form-section">
-                    <header class="form-section__head">
-                        <span class="form-section__num">1</span>
-                        <div>
-                            <h3 class="form-section__title">Nama kategori</h3>
-                            <p class="form-section__desc">Kelompok tamu yang menerima teks undangan yang sama.</p>
-                        </div>
-                    </header>
+                <div class="shadow-1 radius-12 bg-base overflow-hidden mb-24">
+                    <div class="card-header border-bottom bg-base py-16 px-24">
+                        <h6 class="text-lg fw-semibold mb-0"><span class="bg-primary-50 text-primary-600 px-10 py-4 radius-4 me-8">1</span> Nama kategori</h6>
+                        <p class="text-sm text-secondary-light mb-0 mt-4">Kelompok tamu yang menerima teks undangan yang sama.</p>
+                    </div>
+                    <div class="card-body p-20">
+                        <div class="row gy-3">
+                            @if ($isEdit)
+                                <input type="hidden" name="period_id" value="{{ $category->period_id }}" data-period-field>
+                            @else
+                                <div class="col-12">
+                                    <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Untuk event</label>
+                                    <select class="form-control form-select" name="period_id" data-period-select required>
+                                        @foreach ($periods as $period)
+                                            <option value="{{ $period->id }}" @selected($selectedPeriod?->id === $period->id)>{{ $period->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            @endif
 
-                    @if ($isEdit)
-                        <input type="hidden" name="period_id" value="{{ $category->period_id }}" data-period-field>
-                    @else
-                        <div class="form-group">
-                            <label class="form-label">Untuk event</label>
-                            <select class="form-select" name="period_id" data-period-select required>
-                                @foreach ($periods as $period)
-                                    <option value="{{ $period->id }}" @selected($selectedPeriod?->id === $period->id)>{{ $period->name }}</option>
-                                @endforeach
-                            </select>
+                            <div class="col-12">
+                                <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Nama kategori <span class="text-danger-600">*</span></label>
+                                <input class="form-control" name="title" value="{{ $titleValue }}" placeholder="Contoh: Pejabat Fakultas dan Universitas" required>
+                                <div class="bg-warning-50 border border-warning-200 radius-8 px-16 py-12 text-sm mt-8" style="overflow-wrap:anywhere">
+                                    Link kategori: <strong data-auto-url>{{ $selectedPeriod ? route('home', ['event' => $selectedPeriod->slug, 'to' => $category->slug ?: $slugPreview]) : '-' }}</strong>
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Sapaan penerima <span class="text-danger-600">*</span></label>
+                                <input class="form-control" name="recipient_label" value="{{ $recipientValue }}" placeholder="Tamu Undangan" required>
+                                <p class="text-sm text-secondary-light mt-8 mb-0">Dipakai bila tamu tidak punya nama khusus, misalnya "Orang Tua/Wali Yudisiawan".</p>
+                            </div>
                         </div>
-                    @endif
-
-                    <div class="form-group">
-                        <label class="form-label">Nama kategori <span class="text-danger-600">*</span></label>
-                        <input class="form-control" name="title" value="{{ $titleValue }}" placeholder="Contoh: Pejabat Fakultas dan Universitas" required>
-                        <span class="auto-url">Link kategori: <strong data-auto-url>{{ $selectedPeriod ? route('home', ['event' => $selectedPeriod->slug, 'to' => $category->slug ?: $slugPreview]) : '-' }}</strong></span>
                     </div>
-                    <div class="form-group mb-0">
-                        <label class="form-label">Sapaan penerima <span class="text-danger-600">*</span></label>
-                        <input class="form-control" name="recipient_label" value="{{ $recipientValue }}" placeholder="Tamu Undangan" required>
-                        <div class="form-hint">Dipakai bila tamu tidak punya nama khusus, misalnya "Orang Tua/Wali Yudisiawan".</div>
-                    </div>
-                </section>
+                </div>
 
-                <section class="form-section">
-                    <header class="form-section__head">
-                        <span class="form-section__num">2</span>
-                        <div>
-                            <h3 class="form-section__title">Cara tamu membuka undangan</h3>
-                            <p class="form-section__desc">Pilih satu. Menentukan link yang dibagikan dan data tamu yang perlu diisi.</p>
+                <div class="shadow-1 radius-12 bg-base overflow-hidden mb-24">
+                    <div class="card-header border-bottom bg-base py-16 px-24">
+                        <h6 class="text-lg fw-semibold mb-0"><span class="bg-primary-50 text-primary-600 px-10 py-4 radius-4 me-8">2</span> Cara tamu membuka undangan</h6>
+                        <p class="text-sm text-secondary-light mb-0 mt-4">Pilih satu. Menentukan link yang dibagikan dan data tamu yang perlu diisi.</p>
+                    </div>
+                    <div class="card-body p-20">
+                        <div class="row gy-3">
+                            @foreach ($accessChoices as $value => [$label, $desc])
+                                <div class="col-12">
+                                    <label class="access-choice d-flex align-items-start gap-3 p-16 radius-8 border border-neutral-200 cursor-pointer mb-0">
+                                        <input class="form-check-input mt-1" type="radio" name="access_mode" value="{{ $value }}" @checked($currentAccess === $value) required>
+                                        <span>
+                                            <strong class="d-block text-primary-light">{{ $label }}</strong>
+                                            <span class="text-sm text-secondary-light">{{ $desc }}</span>
+                                        </span>
+                                    </label>
+                                </div>
+                            @endforeach
                         </div>
-                    </header>
-                    <div class="form-choice-grid">
-                        @foreach ($accessChoices as $value => [$label, $desc])
-                            <label class="form-choice">
-                                <input class="form-check-input" type="radio" name="access_mode" value="{{ $value }}" @checked($currentAccess === $value) required>
-                                <strong>{{ $label }}</strong>
-                                <span>{{ $desc }}</span>
-                            </label>
-                        @endforeach
-                    </div>
-                    <div class="form-switch-row mt-16">
-                        <input type="hidden" name="rsvp_enabled" value="0">
-                        <input class="form-check-input" id="categoryRsvpEnabled" name="rsvp_enabled" type="checkbox" role="switch" value="1" @checked((string) old('rsvp_enabled', $category->exists ? (int) $category->rsvp_enabled : 1) === '1')>
-                        <label for="categoryRsvpEnabled">
-                            <strong>Minta konfirmasi kehadiran</strong>
-                            <span>Tamu mengisi hadir/berhalangan dan tanda tangan di undangan.</span>
-                        </label>
-                    </div>
-                    <div class="form-hint sort-info">
-                        Urutan tampil: {{ $category->sort_order ?: 'otomatis setelah tersimpan' }}.
-                    </div>
-                </section>
-
-                <section class="form-section">
-                    <header class="form-section__head">
-                        <span class="form-section__num">3</span>
-                        <div>
-                            <h3 class="form-section__title">Teks undangan</h3>
-                            <p class="form-section__desc">Lihat hasilnya langsung di preview.</p>
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mt-24 p-16 radius-8 border border-neutral-200">
+                            <div>
+                                <label class="form-label fw-medium text-secondary-light text-md mb-4" for="categoryRsvpEnabled">Minta konfirmasi kehadiran</label>
+                                <p class="text-sm text-secondary-light mb-0">Tamu mengisi hadir/berhalangan dan tanda tangan di undangan.</p>
+                            </div>
+                            <div class="form-switch switch-primary d-flex align-items-center gap-3">
+                                <input type="hidden" name="rsvp_enabled" value="0">
+                                <input class="form-check-input" id="categoryRsvpEnabled" name="rsvp_enabled" type="checkbox" role="switch" value="1" @checked((string) old('rsvp_enabled', $category->exists ? (int) $category->rsvp_enabled : 1) === '1')>
+                                <label class="form-check-label line-height-1 fw-medium text-secondary-light" for="categoryRsvpEnabled">Aktif</label>
+                            </div>
                         </div>
-                    </header>
-                    <div class="form-group">
-                        <label class="form-label">Teks halaman depan <span class="text-danger-600">*</span></label>
-                        <textarea class="form-control" name="cover_text" rows="3" required>{{ $coverValue }}</textarea>
-                        <div class="form-hint">Tampil di halaman depan undangan, di bawah judul Yudisium.</div>
+                        <p class="text-sm text-secondary-light mt-16 mb-0">
+                            Urutan tampil: {{ $category->sort_order ?: 'otomatis setelah tersimpan' }}.
+                        </p>
                     </div>
-                    <div class="form-group">
-                        <label class="form-label">Teks pembuka surat <span class="text-danger-600">*</span></label>
-                        <textarea class="form-control" name="invitation_text" rows="5" required>{{ $invitationValue }}</textarea>
-                        <div class="form-hint">Paragraf "Dengan hormat..." di dalam surat undangan.</div>
+                </div>
+
+                <div class="shadow-1 radius-12 bg-base overflow-hidden">
+                    <div class="card-header border-bottom bg-base py-16 px-24">
+                        <h6 class="text-lg fw-semibold mb-0"><span class="bg-primary-50 text-primary-600 px-10 py-4 radius-4 me-8">3</span> Teks undangan</h6>
+                        <p class="text-sm text-secondary-light mb-0 mt-4">Lihat hasilnya langsung di preview.</p>
                     </div>
-                    <div class="form-group mb-0">
-                        <label class="form-label">Teks penutup</label>
-                        <textarea class="form-control" name="closing_text" rows="3">{{ $closingValue }}</textarea>
-                        <div class="form-hint">Kalimat sebelum blok tanda tangan.</div>
+                    <div class="card-body p-20">
+                        <div class="row gy-3">
+                            <div class="col-12">
+                                <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Teks halaman depan <span class="text-danger-600">*</span></label>
+                                <textarea class="form-control" name="cover_text" rows="3" required>{{ $coverValue }}</textarea>
+                                <p class="text-sm text-secondary-light mt-8 mb-0">Tampil di halaman depan undangan, di bawah judul Yudisium.</p>
+                            </div>
+                            <div class="col-12">
+                                <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Teks pembuka surat <span class="text-danger-600">*</span></label>
+                                <textarea class="form-control" name="invitation_text" rows="5" required>{{ $invitationValue }}</textarea>
+                                <p class="text-sm text-secondary-light mt-8 mb-0">Paragraf "Dengan hormat..." di dalam surat undangan.</p>
+                            </div>
+                            <div class="col-12">
+                                <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Teks penutup</label>
+                                <textarea class="form-control" name="closing_text" rows="3">{{ $closingValue }}</textarea>
+                                <p class="text-sm text-secondary-light mt-8 mb-0">Kalimat sebelum blok tanda tangan.</p>
+                            </div>
+                        </div>
                     </div>
-                </section>
+                </div>
             </form>
         </div>
 
         <div class="col-xxl-6 col-xl-5 col-12">
             <div class="preview-shell">
-                <div class="preview-card">
-                    <div class="preview-toolbar">
+                <div class="shadow-1 radius-12 bg-base overflow-hidden">
+                    <div class="card-header border-bottom bg-base py-16 px-24 d-flex align-items-center justify-content-between gap-3 flex-wrap">
                         <div>
-                            <h2>Preview undangan</h2>
-                            <span>Tampilan untuk tamu kategori ini</span>
+                            <h6 class="text-lg fw-semibold mb-0">Preview undangan</h6>
+                            <p class="text-sm text-secondary-light mb-0">Tampilan untuk tamu kategori ini</p>
                         </div>
-                        <span data-preview-status>Otomatis</span>
+                        <span class="text-sm text-secondary-light" data-preview-status>Otomatis</span>
                     </div>
-                    <div class="preview-frame-wrap">
+                    <div class="card-body p-16 bg-neutral-50">
                         <iframe class="preview-frame" id="categoryPreviewFrame" title="Preview kategori undangan"></iframe>
                     </div>
                 </div>
