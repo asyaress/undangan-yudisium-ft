@@ -13,7 +13,7 @@ class ImportStudentsCommand extends Command
 {
     protected $signature = 'yudisium:import-students
         {file? : Path file Excel absensi/mahasiswa}
-        {--period=yudisium-tahun-2026-angkatan-83-periode-3 : Slug periode tujuan}
+        {--period=yudisium-tahun-2026-angkatan-84-periode-4 : Slug periode tujuan}
         {--keep-missing : Jangan hapus mahasiswa lama yang tidak ada di Excel}
         {--reset-rsvp : Reset RSVP dan check-in mahasiswa saat import}';
 
@@ -116,7 +116,9 @@ class ImportStudentsCommand extends Command
         $candidates = array_filter([
             $argument !== '' ? $argument : null,
             $argument !== '' ? base_path($argument) : null,
+            database_path('imports/absensi-mahasiswa-desember-2026.xlsx'),
             database_path('imports/absensi-mahasiswa-september-2026.xlsx'),
+            base_path('Absensi Mahasiswa  Desember 2026.xlsx'),
             base_path('Absensi Mahasiswa  September 2026.xlsx'),
         ]);
 

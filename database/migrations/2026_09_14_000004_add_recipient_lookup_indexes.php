@@ -11,9 +11,22 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('invitation_recipients', function (Blueprint $table) {
-            $table->string('name_lookup_key', 255)->nullable()->after('display_name');
-            $table->index(['period_id', 'identifier'], 'invitation_recipients_period_identifier_index');
-            $table->index(['period_id', 'name_lookup_key'], 'invitation_recipients_period_name_lookup_index');
+            if (! Schema::hasColumn('invitation_recipients', 'name_lookup_key')) {
+                $table->string('name_lookup_key', 255)->nullable()->after('display_name');
+            }
+        });
+
+        $indexes = collect(Schema::getIndexes('invitation_recipients'))
+            ->pluck('name')
+            ->all();
+
+        Schema::table('invitation_recipients', function (Blueprint $table) use ($indexes) {
+            if (! in_array('invitation_recipients_period_identifier_index', $indexes, true)) {
+                $table->index(['period_id', 'identifier'], 'invitation_recipients_period_identifier_index');
+            }
+            if (! in_array('invitation_recipients_period_name_lookup_index', $indexes, true)) {
+                $table->index(['period_id', 'name_lookup_key'], 'invitation_recipients_period_name_lookup_index');
+            }
         });
 
         DB::table('invitation_recipients')
