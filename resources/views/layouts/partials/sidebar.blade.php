@@ -1,3 +1,4 @@
+{{-- Contoh struktur: edudash/resources/views/layouts/partials/sidebar.blade.php --}}
 @php
     $sbPeriod = $currentPeriod ?? null;
     $sbGuestCategories = $currentGuestCategories ?? collect();
@@ -11,19 +12,19 @@
     };
 @endphp
 <aside class="sidebar">
-  <button type="button" class="sidebar-close-btn" aria-label="Tutup menu">
+  <button type="button" class="sidebar-close-btn">
     <iconify-icon icon="radix-icons:cross-2"></iconify-icon>
   </button>
-  <div>
+  <div class="">
     <div class="sidebar-logo d-flex align-items-center justify-content-between">
-      <a href="{{ route('admin.dashboard') }}" class="sidebar-brand">
-        <img src="{{ asset('Unmul.png') }}" alt="Logo Universitas Mulawarman" class="sidebar-brand__logo">
-        <span class="sidebar-brand__text">
-          <strong>Yudisium FT</strong>
-          <small>Panel Admin</small>
-        </span>
+      <a href="{{ route('admin.dashboard') }}" class="d-flex align-items-center gap-2 text-decoration-none">
+        <img src="{{ asset('Unmul.png') }}" alt="Logo Universitas Mulawarman" class="light-logo">
+        <img src="{{ asset('Unmul.png') }}" alt="Logo Universitas Mulawarman" class="dark-logo">
+        <img src="{{ asset('Unmul.png') }}" alt="Logo Universitas Mulawarman" class="logo-icon">
+        <span class="text-md fw-semibold text-primary-light d-none d-xl-inline">Yudisium FT</span>
       </a>
-      <button type="button" class="text-xxl d-xl-flex d-none line-height-1 sidebar-toggle text-neutral-500" aria-label="Ciutkan menu">
+      <button type="button" class="text-xxl d-xl-flex d-none line-height-1 sidebar-toggle text-neutral-500"
+        aria-label="Collapse Sidebar">
         <i class="ri-contract-left-line"></i>
       </button>
     </div>
@@ -59,7 +60,7 @@
         <a href="{{ route('admin.participants.index') }}" class="{{ $sbItem(request()->routeIs('admin.participants.*')) }}">
           <i class="ri-graduation-cap-line"></i>
           <span>Mahasiswa</span>
-          <span class="sidebar-count">{{ number_format($sbStats['participants']) }}</span>
+          <span class="text-xs text-secondary-light ms-auto">{{ number_format($sbStats['participants']) }}</span>
         </a>
       </li>
       @if ($sbGuestCategories->isNotEmpty())
@@ -67,7 +68,7 @@
           <a href="javascript:void(0)">
             <i class="ri-team-line"></i>
             <span>Tamu Undangan</span>
-            <span class="sidebar-count">{{ number_format($sbStats['recipients']) }}</span>
+            <span class="text-xs text-secondary-light ms-auto me-8">{{ number_format($sbStats['recipients']) }}</span>
           </a>
           <ul class="sidebar-submenu">
             @foreach ($sbGuestCategories as $cat)
