@@ -31,224 +31,24 @@
     </a>
 @endsection
 
+{{-- Form cards: edudash/add-new-student | Switch: edudash/notification-alert — template preview JANGAN diubah --}}
 @push('head')
     <style>
-        .event-editor-grid {
-            align-items: flex-start;
-        }
-
-        .event-editor-card .section-title {
-            margin: 18px 0 12px;
-            padding-top: 14px;
-            border-top: 1px solid #eef0f3;
-            color: #111827;
-            font-size: 14px;
-            font-weight: 800;
-        }
-
-        .event-editor-card .section-title:first-child {
-            margin-top: 0;
-            padding-top: 0;
-            border-top: 0;
-        }
-
-        .event-editor-card label {
-            color: #4b5563;
-            font-size: 12px;
-            font-weight: 800;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-        }
-
-        .event-editor-card .form-control {
-            border-color: #e5e7eb;
-            border-radius: 6px;
-            color: #111827;
-        }
-
-        .event-editor-card .form-control:focus {
-            border-color: #d97706;
-            box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.12);
-        }
-
-        .auto-url {
-            display: block;
-            margin-top: 8px;
-            padding: 10px 12px;
-            border: 1px solid #fed7aa;
-            border-radius: 6px;
-            background: #fff7ed;
-            color: #92400e;
-            font-size: 12px;
-            line-height: 1.6;
-            overflow-wrap: anywhere;
-        }
-
-        .preview-shell {
-            position: sticky;
-            top: 84px;
-        }
-
-        .preview-card {
-            overflow: hidden;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            background: #fff;
-        }
-
-        .preview-toolbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 12px 14px;
-            border-bottom: 1px solid #eef0f3;
-        }
-
-        .preview-toolbar h2 {
-            margin: 0;
-            color: #111827;
-            font-size: 15px;
-            font-weight: 800;
-        }
-
-        .preview-toolbar span {
-            color: #6b7280;
-            font-size: 12px;
-        }
-
-        .preview-frame-wrap {
-            background: #f3f4f6;
-            padding: 14px;
-        }
-
-        .preview-frame {
-            width: 100%;
-            height: 720px;
-            border: 1px solid #e5e7eb;
-            border-radius: 8px;
-            background: #f3f4f6;
-        }
-
-        .editor-actions {
-            display: flex;
-            gap: 10px;
-            justify-content: flex-end;
-            flex-wrap: wrap;
-            padding-top: 12px;
-            border-top: 1px solid #eef0f3;
-        }
-
-        .autosave-note {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-top: 12px;
-            padding: 10px 12px;
-            border: 1px solid #e5e7eb;
-            border-radius: 6px;
-            background: #f8fafc;
-            color: #6b7280;
-            font-size: 12px;
-            font-weight: 700;
-        }
-
-        .autosave-note i {
-            color: #d97706;
-        }
-
-        .event-toast-stack {
-            position: fixed;
-            top: 82px;
-            right: 22px;
-            z-index: 9999;
-            display: grid;
-            gap: 10px;
-            width: min(360px, calc(100vw - 32px));
-            pointer-events: none;
-        }
-
-        .event-toast {
-            display: grid;
-            grid-template-columns: 34px minmax(0, 1fr);
-            gap: 10px;
-            align-items: center;
-            padding: 12px 14px;
-            border: 1px solid #e5e7eb;
-            border-left: 4px solid #d97706;
-            border-radius: 8px;
-            background: #fff;
-            box-shadow: 0 14px 38px rgba(15, 23, 42, 0.16);
-            color: #111827;
-            opacity: 0;
-            transform: translateY(-8px);
-            animation: eventToastIn 180ms ease-out forwards;
-        }
-
-        .event-toast.is-success {
-            border-left-color: #0f766e;
-        }
-
-        .event-toast.is-error {
-            border-left-color: #b91c1c;
-        }
-
-        .event-toast-icon {
-            width: 34px;
-            height: 34px;
-            border-radius: 999px;
-            display: grid;
-            place-items: center;
-            background: #fff7ed;
-            color: #d97706;
-        }
-
-        .event-toast.is-success .event-toast-icon {
-            background: rgba(15, 118, 110, 0.1);
-            color: #0f766e;
-        }
-
-        .event-toast.is-error .event-toast-icon {
-            background: rgba(185, 28, 28, 0.1);
-            color: #b91c1c;
-        }
-
-        .event-toast-title {
-            margin: 0;
-            font-size: 13px;
-            font-weight: 800;
-            line-height: 1.3;
-        }
-
-        .event-toast-message {
-            margin: 2px 0 0;
-            color: #6b7280;
-            font-size: 12px;
-            line-height: 1.45;
-        }
-
-        @keyframes eventToastIn {
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
+        .preview-shell { position: sticky; top: 84px; }
+        .preview-frame { width: 100%; height: 720px; border: 1px solid var(--neutral-200, #e5e7eb); border-radius: 8px; background: #f3f4f6; }
+        .event-toast-stack { position: fixed; top: 82px; right: 22px; z-index: 9999; display: grid; gap: 10px; width: min(360px, calc(100vw - 32px)); pointer-events: none; }
+        .event-toast { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; align-items: center; padding: 12px 14px; border: 1px solid #e5e7eb; border-left: 4px solid #25A194; border-radius: 8px; background: #fff; box-shadow: 0 14px 38px rgba(15, 23, 42, 0.16); opacity: 0; transform: translateY(-8px); animation: eventToastIn 180ms ease-out forwards; }
+        .event-toast.is-success { border-left-color: #0f766e; }
+        .event-toast.is-error { border-left-color: #b91c1c; }
+        .event-toast-icon { width: 34px; height: 34px; border-radius: 999px; display: grid; place-items: center; background: rgba(37,161,148,.12); color: #25A194; }
+        .event-toast.is-success .event-toast-icon { background: rgba(15, 118, 110, 0.1); color: #0f766e; }
+        .event-toast.is-error .event-toast-icon { background: rgba(185, 28, 28, 0.1); color: #b91c1c; }
+        .event-toast-title { margin: 0; font-size: 13px; font-weight: 800; }
+        .event-toast-message { margin: 2px 0 0; color: #6b7280; font-size: 12px; }
+        @keyframes eventToastIn { to { opacity: 1; transform: translateY(0); } }
         @media (max-width: 991px) {
-            .preview-shell {
-                position: static;
-            }
-
-            .preview-frame {
-                height: min(70vh, 520px);
-            }
-        }
-
-        @media (max-width: 640px) {
-            .preview-toolbar {
-                align-items: flex-start;
-                flex-direction: column;
-            }
+            .preview-shell { position: static; }
+            .preview-frame { height: min(70vh, 520px); }
         }
     </style>
 @endpush
@@ -258,223 +58,230 @@
 
 <div class="event-toast-stack" id="eventToastStack" aria-live="polite" aria-atomic="true"></div>
 
-<div class="form-savebar" data-autosave-inline>
+<div class="alert alert-primary d-flex align-items-center gap-2 mb-24" data-autosave-inline role="status">
     <i class="fa fa-clock-o"></i>
     <span>Perubahan akan tersimpan otomatis.</span>
 </div>
 
-<nav class="form-jump" aria-label="Bagian form">
-    <a href="#bagian-identitas">1. Nama event</a>
-    <a href="#bagian-waktu">2. Waktu &amp; tempat</a>
-    <a href="#jadwal">3. Konfirmasi &amp; check-in</a>
-    <a href="#bagian-isi">4. Isi undangan</a>
-    <a href="#bagian-ttd">5. Penanda tangan</a>
-    <a href="#status">6. Status</a>
+<nav class="d-flex flex-wrap gap-2 mb-24" aria-label="Bagian form">
+    <a class="btn btn-sm btn-outline-primary-600" href="#bagian-identitas">1. Nama event</a>
+    <a class="btn btn-sm btn-outline-primary-600" href="#bagian-waktu">2. Waktu &amp; tempat</a>
+    <a class="btn btn-sm btn-outline-primary-600" href="#jadwal">3. Konfirmasi &amp; check-in</a>
+    <a class="btn btn-sm btn-outline-primary-600" href="#bagian-isi">4. Isi undangan</a>
+    <a class="btn btn-sm btn-outline-primary-600" href="#bagian-ttd">5. Penanda tangan</a>
+    <a class="btn btn-sm btn-outline-primary-600" href="#status">6. Status</a>
 </nav>
 
-<div class="row g-4 event-editor-grid">
+<div class="row gy-4 align-items-start">
     <div class="col-xxl-6 col-xl-7 col-12">
-        <form method="post" action="{{ $formAction }}" id="eventEditorForm" class="event-editor-card form-stack" data-store-url="{{ $storeUrl }}" data-update-url="{{ $updateUrl }}" data-period-id="{{ $period->id }}">
+        <form method="post" action="{{ $formAction }}" id="eventEditorForm" data-store-url="{{ $storeUrl }}" data-update-url="{{ $updateUrl }}" data-period-id="{{ $period->id }}">
             @csrf
             @if ($method === 'PUT')
                 <input type="hidden" name="_method" value="PUT" data-method-field>
             @endif
 
-            <section class="form-section" id="bagian-identitas">
-                <header class="form-section__head">
-                    <span class="form-section__num">1</span>
-                    <div>
-                        <h3 class="form-section__title">Nama event</h3>
-                        <p class="form-section__desc">Tampil di judul undangan dan daftar event.</p>
-                    </div>
-                </header>
-                <div class="form-group">
-                    <label class="form-label">Nama event <span class="text-danger-600">*</span></label>
-                    <input class="form-control" name="name" value="{{ $nameValue }}" placeholder="Yudisium Tahun 2026 Angkatan 84 Periode 4" required>
-                    <span class="auto-url">Alamat undangan: <strong data-auto-url>{{ route('undangan.show', ['slug' => $period->slug ?: $autoSlug]) }}</strong></span>
+            <div class="shadow-1 radius-12 bg-base overflow-hidden mb-24" id="bagian-identitas">
+                <div class="card-header border-bottom bg-base py-16 px-24">
+                    <h6 class="text-lg fw-semibold mb-0"><span class="bg-primary-50 text-primary-600 px-10 py-4 radius-4 me-8">1</span> Nama event</h6>
+                    <p class="text-sm text-secondary-light mb-0 mt-4">Tampil di judul undangan dan daftar event.</p>
                 </div>
-                <div class="row g-3">
-                    <div class="col-md-4">
-                        <label class="form-label">Tahun</label>
-                        <input class="form-control" name="event_year" type="number" min="2000" max="2100" value="{{ $eventYear }}" placeholder="2026">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Angkatan</label>
-                        <input class="form-control" name="cohort_label" value="{{ old('cohort_label', $period->cohort_label) }}" placeholder="84">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Periode</label>
-                        <input class="form-control" name="period_label" value="{{ old('period_label', $period->period_label) }}" placeholder="Periode 4">
-                    </div>
-                </div>
-            </section>
-
-            <section class="form-section" id="bagian-waktu">
-                <header class="form-section__head">
-                    <span class="form-section__num">2</span>
-                    <div>
-                        <h3 class="form-section__title">Waktu &amp; tempat</h3>
-                        <p class="form-section__desc">Ditampilkan di undangan dan tombol peta.</p>
-                    </div>
-                </header>
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="form-label">Tanggal acara</label>
-                        <input class="form-control" name="event_date" type="date" value="{{ old('event_date', $period->event_date?->format('Y-m-d')) }}">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Jam acara</label>
-                        <input class="form-control" name="event_time" value="{{ old('event_time', $period->event_time) }}" placeholder="09.00 s/d Selesai">
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label">Nama tempat</label>
-                        <input class="form-control" name="location" value="{{ old('location', $period->location) }}" placeholder="Gedung Hexagon Fakultas Teknik UNMUL">
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label">Alamat lengkap</label>
-                        <input class="form-control" name="address" value="{{ old('address', $period->address) }}" placeholder="Jl. Sambaliung No.9, Gunung Kelua, Samarinda">
-                    </div>
-                </div>
-            </section>
-
-            <section class="form-section" id="jadwal">
-                <header class="form-section__head">
-                    <span class="form-section__num">3</span>
-                    <div>
-                        <h3 class="form-section__title">Konfirmasi kehadiran &amp; check-in</h3>
-                        <p class="form-section__desc">Kapan tamu bisa konfirmasi dan kapan check-in dibuka. Kosongkan bila tidak dibatasi.</p>
-                    </div>
-                </header>
-                <div class="row g-3">
-                    <div class="col-12">
-                        <label class="form-label">Batas akhir konfirmasi kehadiran</label>
-                        <input class="form-control" name="rsvp_deadline" type="datetime-local" value="{{ old('rsvp_deadline', $period->rsvp_deadline?->format('Y-m-d\\TH:i')) }}">
-                        <div class="form-hint">Setelah waktu ini, tombol konfirmasi di undangan ditutup.</div>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Check-in dibuka</label>
-                        <input class="form-control" name="checkin_opens_at" type="datetime-local" value="{{ old('checkin_opens_at', $period->checkin_opens_at?->format('Y-m-d\\TH:i')) }}">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Check-in ditutup</label>
-                        <input class="form-control" name="checkin_closes_at" type="datetime-local" value="{{ old('checkin_closes_at', $period->checkin_closes_at?->format('Y-m-d\\TH:i')) }}">
-                    </div>
-                    <div class="col-12">
-                        <div class="form-switch-row">
-                            <input type="hidden" name="checkin_location_required" value="0">
-                            <input class="form-check-input" id="checkinLocationRequired" name="checkin_location_required" type="checkbox" role="switch" value="1" @checked((string) old('checkin_location_required', $period->exists ? (int) $period->checkin_location_required : 1) === '1')>
-                            <label for="checkinLocationRequired">
-                                <strong>Wajib di lokasi saat check-in mandiri</strong>
-                                <span>Peserta hanya bisa check-in sendiri bila GPS-nya berada dalam radius di bawah.</span>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-                <details class="form-more" @if (! $hasCoordinate) open @endif>
-                    <summary>Titik lokasi check-in (GPS)</summary>
-                    <div class="row g-3 mt-1">
-                        <div class="col-md-4">
-                            <label class="form-label">Latitude</label>
-                            <input class="form-control" name="checkin_latitude" type="number" step="0.0000001" value="{{ old('checkin_latitude', $period->checkin_latitude) }}" placeholder="-0.4690">
+                <div class="card-body p-20">
+                    <div class="row gy-3">
+                        <div class="col-12">
+                            <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Nama event <span class="text-danger-600">*</span></label>
+                            <input class="form-control" name="name" value="{{ $nameValue }}" placeholder="Yudisium Tahun 2026 Angkatan 84 Periode 4" required>
+                            <div class="bg-warning-50 border border-warning-200 radius-8 px-16 py-12 text-sm mt-8" style="overflow-wrap:anywhere">
+                                Alamat undangan: <strong data-auto-url>{{ route('undangan.show', ['slug' => $period->slug ?: $autoSlug]) }}</strong>
+                            </div>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">Longitude</label>
-                            <input class="form-control" name="checkin_longitude" type="number" step="0.0000001" value="{{ old('checkin_longitude', $period->checkin_longitude) }}" placeholder="117.1436">
+                            <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Tahun</label>
+                            <input class="form-control" name="event_year" type="number" min="2000" max="2100" value="{{ $eventYear }}" placeholder="2026">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label">Radius (meter)</label>
-                            <input class="form-control" name="checkin_radius_meter" type="number" min="100" max="1000" value="{{ old('checkin_radius_meter', $period->checkin_radius_meter ?: 300) }}">
+                            <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Angkatan</label>
+                            <input class="form-control" name="cohort_label" value="{{ old('cohort_label', $period->cohort_label) }}" placeholder="84">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Periode</label>
+                            <input class="form-control" name="period_label" value="{{ old('period_label', $period->period_label) }}" placeholder="Periode 4">
                         </div>
                     </div>
-                    <div class="form-hint mt-8">Salin koordinat dari Google Maps: klik kanan titik gedung, lalu klik angka koordinatnya.</div>
-                </details>
-            </section>
+                </div>
+            </div>
 
-            <section class="form-section" id="bagian-isi">
-                <header class="form-section__head">
-                    <span class="form-section__num">4</span>
-                    <div>
-                        <h3 class="form-section__title">Isi undangan</h3>
-                        <p class="form-section__desc">Berlaku untuk semua kategori. Teks pembuka per kategori diatur di menu Kategori &amp; Teks Undangan.</p>
+            <div class="shadow-1 radius-12 bg-base overflow-hidden mb-24" id="bagian-waktu">
+                <div class="card-header border-bottom bg-base py-16 px-24">
+                    <h6 class="text-lg fw-semibold mb-0"><span class="bg-primary-50 text-primary-600 px-10 py-4 radius-4 me-8">2</span> Waktu &amp; tempat</h6>
+                    <p class="text-sm text-secondary-light mb-0 mt-4">Ditampilkan di undangan dan tombol peta.</p>
+                </div>
+                <div class="card-body p-20">
+                    <div class="row gy-3">
+                        <div class="col-md-6">
+                            <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Tanggal acara</label>
+                            <input class="form-control" name="event_date" type="date" value="{{ old('event_date', $period->event_date?->format('Y-m-d')) }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Jam acara</label>
+                            <input class="form-control" name="event_time" value="{{ old('event_time', $period->event_time) }}" placeholder="09.00 s/d Selesai">
+                        </div>
+                        <div class="col-12">
+                            <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Nama tempat</label>
+                            <input class="form-control" name="location" value="{{ old('location', $period->location) }}" placeholder="Gedung Hexagon Fakultas Teknik UNMUL">
+                        </div>
+                        <div class="col-12">
+                            <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Alamat lengkap</label>
+                            <input class="form-control" name="address" value="{{ old('address', $period->address) }}" placeholder="Jl. Sambaliung No.9, Gunung Kelua, Samarinda">
+                        </div>
                     </div>
-                </header>
-                <div class="form-group">
-                    <label class="form-label">Susunan acara</label>
-                    <textarea class="form-control" name="agenda_items" rows="8" placeholder="Pembukaan&#10;Prosesi Yudisium&#10;a. Pembacaan SK Yudisium&#10;b. Penyerahan Medali dan Sertifikat Yudisium">{{ $agendaText }}</textarea>
-                    <div class="form-hint">Satu acara per baris. Awali dengan <code>a.</code>, <code>b.</code>, atau <code>-</code> untuk sub-acara.</div>
                 </div>
-                <div class="form-group mb-0">
-                    <label class="form-label">Catatan untuk tamu</label>
-                    <textarea class="form-control" name="event_notes" rows="4" placeholder="Hadir 30 menit sebelum acara dimulai.">{{ $notesText }}</textarea>
-                    <div class="form-hint">Satu catatan per baris, misalnya aturan pakaian atau jam kedatangan.</div>
-                </div>
-            </section>
+            </div>
 
-            <section class="form-section" id="bagian-ttd">
-                <header class="form-section__head">
-                    <span class="form-section__num">5</span>
-                    <div>
-                        <h3 class="form-section__title">Penanda tangan</h3>
-                        <p class="form-section__desc">Nama dan jabatan di bagian bawah undangan.</p>
-                    </div>
-                </header>
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="form-label">Nama penanda tangan</label>
-                        <input class="form-control" name="signer_name" value="{{ old('signer_name', $period->signer_name) }}" placeholder="Nama dekan / pejabat">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Kota</label>
-                        <input class="form-control" name="signature_city" value="{{ old('signature_city', $period->signature_city ?: 'Samarinda') }}" placeholder="Samarinda">
-                    </div>
-                    <div class="col-12">
-                        <label class="form-label">Jabatan</label>
-                        <input class="form-control" name="signer_title" value="{{ old('signer_title', $period->signer_title ?: 'Dekan Fakultas Teknik Universitas Mulawarman') }}" placeholder="Dekan Fakultas Teknik Universitas Mulawarman">
-                    </div>
+            <div class="shadow-1 radius-12 bg-base overflow-hidden mb-24" id="jadwal">
+                <div class="card-header border-bottom bg-base py-16 px-24">
+                    <h6 class="text-lg fw-semibold mb-0"><span class="bg-primary-50 text-primary-600 px-10 py-4 radius-4 me-8">3</span> Konfirmasi kehadiran &amp; check-in</h6>
+                    <p class="text-sm text-secondary-light mb-0 mt-4">Kapan tamu bisa konfirmasi dan kapan check-in dibuka. Kosongkan bila tidak dibatasi.</p>
                 </div>
-            </section>
+                <div class="card-body p-20">
+                    <div class="row gy-3">
+                        <div class="col-12">
+                            <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Batas akhir konfirmasi kehadiran</label>
+                            <input class="form-control" name="rsvp_deadline" type="datetime-local" value="{{ old('rsvp_deadline', $period->rsvp_deadline?->format('Y-m-d\\TH:i')) }}">
+                            <p class="text-sm text-secondary-light mt-8 mb-0">Setelah waktu ini, tombol konfirmasi di undangan ditutup.</p>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Check-in dibuka</label>
+                            <input class="form-control" name="checkin_opens_at" type="datetime-local" value="{{ old('checkin_opens_at', $period->checkin_opens_at?->format('Y-m-d\\TH:i')) }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Check-in ditutup</label>
+                            <input class="form-control" name="checkin_closes_at" type="datetime-local" value="{{ old('checkin_closes_at', $period->checkin_closes_at?->format('Y-m-d\\TH:i')) }}">
+                        </div>
+                        <div class="col-12">
+                            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 p-16 radius-8 border border-neutral-200">
+                                <div>
+                                    <label class="form-label fw-medium text-secondary-light text-md mb-4" for="checkinLocationRequired">Wajib di lokasi saat check-in mandiri</label>
+                                    <p class="text-sm text-secondary-light mb-0">Peserta hanya bisa check-in sendiri bila GPS-nya berada dalam radius di bawah.</p>
+                                </div>
+                                <div class="form-switch switch-primary d-flex align-items-center gap-3">
+                                    <input type="hidden" name="checkin_location_required" value="0">
+                                    <input class="form-check-input" id="checkinLocationRequired" name="checkin_location_required" type="checkbox" role="switch" value="1" @checked((string) old('checkin_location_required', $period->exists ? (int) $period->checkin_location_required : 1) === '1')>
+                                    <label class="form-check-label line-height-1 fw-medium text-secondary-light" for="checkinLocationRequired">Aktif</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <details class="mt-16" @if (! $hasCoordinate) open @endif>
+                        <summary class="fw-semibold text-primary-600" style="cursor:pointer">Titik lokasi check-in (GPS)</summary>
+                        <div class="row gy-3 mt-1">
+                            <div class="col-md-4">
+                                <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Latitude</label>
+                                <input class="form-control" name="checkin_latitude" type="number" step="0.0000001" value="{{ old('checkin_latitude', $period->checkin_latitude) }}" placeholder="-0.4690">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Longitude</label>
+                                <input class="form-control" name="checkin_longitude" type="number" step="0.0000001" value="{{ old('checkin_longitude', $period->checkin_longitude) }}" placeholder="117.1436">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Radius (meter)</label>
+                                <input class="form-control" name="checkin_radius_meter" type="number" min="100" max="1000" value="{{ old('checkin_radius_meter', $period->checkin_radius_meter ?: 300) }}">
+                            </div>
+                        </div>
+                        <p class="text-sm text-secondary-light mt-8 mb-0">Salin koordinat dari Google Maps: klik kanan titik gedung, lalu klik angka koordinatnya.</p>
+                    </details>
+                </div>
+            </div>
 
-            <section class="form-section" id="status">
-                <header class="form-section__head">
-                    <span class="form-section__num">6</span>
-                    <div>
-                        <h3 class="form-section__title">Status event</h3>
-                        <p class="form-section__desc">Menentukan apakah undangan bisa dibuka tamu.</p>
-                    </div>
-                </header>
-                <div class="d-grid gap-3">
-                    <div class="form-switch-row">
-                        <input type="hidden" name="is_active" value="0">
-                        <input class="form-check-input" id="eventIsActive" name="is_active" type="checkbox" role="switch" value="1" @checked((string) old('is_active', $period->exists ? (int) $period->is_active : 1) === '1')>
-                        <label for="eventIsActive">
-                            <strong>Event aktif</strong>
-                            <span>Undangan utama dan check-in memakai event ini. Hanya satu event yang bisa aktif: event lain otomatis dinonaktifkan.</span>
-                        </label>
-                    </div>
-                    <div class="form-switch-row">
-                        <input type="hidden" name="is_published" value="0">
-                        <input class="form-check-input" id="eventIsPublished" name="is_published" type="checkbox" role="switch" value="1" @checked((string) old('is_published', $period->exists ? (int) $period->is_published : 1) === '1')>
-                        <label for="eventIsPublished">
-                            <strong>Tampil di halaman publik</strong>
-                            <span>Event muncul di arsip undangan publik.</span>
-                        </label>
+            <div class="shadow-1 radius-12 bg-base overflow-hidden mb-24" id="bagian-isi">
+                <div class="card-header border-bottom bg-base py-16 px-24">
+                    <h6 class="text-lg fw-semibold mb-0"><span class="bg-primary-50 text-primary-600 px-10 py-4 radius-4 me-8">4</span> Isi undangan</h6>
+                    <p class="text-sm text-secondary-light mb-0 mt-4">Berlaku untuk semua kategori. Teks pembuka per kategori diatur di menu Kategori &amp; Teks Undangan.</p>
+                </div>
+                <div class="card-body p-20">
+                    <div class="row gy-3">
+                        <div class="col-12">
+                            <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Susunan acara</label>
+                            <textarea class="form-control" name="agenda_items" rows="8" placeholder="Pembukaan&#10;Prosesi Yudisium&#10;a. Pembacaan SK Yudisium&#10;b. Penyerahan Medali dan Sertifikat Yudisium">{{ $agendaText }}</textarea>
+                            <p class="text-sm text-secondary-light mt-8 mb-0">Satu acara per baris. Awali dengan <code>a.</code>, <code>b.</code>, atau <code>-</code> untuk sub-acara.</p>
+                        </div>
+                        <div class="col-12">
+                            <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Catatan untuk tamu</label>
+                            <textarea class="form-control" name="event_notes" rows="4" placeholder="Hadir 30 menit sebelum acara dimulai.">{{ $notesText }}</textarea>
+                            <p class="text-sm text-secondary-light mt-8 mb-0">Satu catatan per baris, misalnya aturan pakaian atau jam kedatangan.</p>
+                        </div>
                     </div>
                 </div>
-            </section>
+            </div>
+
+            <div class="shadow-1 radius-12 bg-base overflow-hidden mb-24" id="bagian-ttd">
+                <div class="card-header border-bottom bg-base py-16 px-24">
+                    <h6 class="text-lg fw-semibold mb-0"><span class="bg-primary-50 text-primary-600 px-10 py-4 radius-4 me-8">5</span> Penanda tangan</h6>
+                    <p class="text-sm text-secondary-light mb-0 mt-4">Nama dan jabatan di bagian bawah undangan.</p>
+                </div>
+                <div class="card-body p-20">
+                    <div class="row gy-3">
+                        <div class="col-md-6">
+                            <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Nama penanda tangan</label>
+                            <input class="form-control" name="signer_name" value="{{ old('signer_name', $period->signer_name) }}" placeholder="Nama dekan / pejabat">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Kota</label>
+                            <input class="form-control" name="signature_city" value="{{ old('signature_city', $period->signature_city ?: 'Samarinda') }}" placeholder="Samarinda">
+                        </div>
+                        <div class="col-12">
+                            <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Jabatan</label>
+                            <input class="form-control" name="signer_title" value="{{ old('signer_title', $period->signer_title ?: 'Dekan Fakultas Teknik Universitas Mulawarman') }}" placeholder="Dekan Fakultas Teknik Universitas Mulawarman">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="shadow-1 radius-12 bg-base overflow-hidden" id="status">
+                <div class="card-header border-bottom bg-base py-16 px-24">
+                    <h6 class="text-lg fw-semibold mb-0"><span class="bg-primary-50 text-primary-600 px-10 py-4 radius-4 me-8">6</span> Status event</h6>
+                    <p class="text-sm text-secondary-light mb-0 mt-4">Menentukan apakah undangan bisa dibuka tamu.</p>
+                </div>
+                <div class="card-body p-20">
+                    <div class="d-grid gap-3">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 p-16 radius-8 border border-neutral-200">
+                            <div>
+                                <label class="form-label fw-medium text-secondary-light text-md mb-4" for="eventIsActive">Event aktif</label>
+                                <p class="text-sm text-secondary-light mb-0">Undangan utama dan check-in memakai event ini. Hanya satu event yang bisa aktif: event lain otomatis dinonaktifkan.</p>
+                            </div>
+                            <div class="form-switch switch-primary d-flex align-items-center gap-3">
+                                <input type="hidden" name="is_active" value="0">
+                                <input class="form-check-input" id="eventIsActive" name="is_active" type="checkbox" role="switch" value="1" @checked((string) old('is_active', $period->exists ? (int) $period->is_active : 1) === '1')>
+                                <label class="form-check-label line-height-1 fw-medium text-secondary-light" for="eventIsActive">Aktif</label>
+                            </div>
+                        </div>
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 p-16 radius-8 border border-neutral-200">
+                            <div>
+                                <label class="form-label fw-medium text-secondary-light text-md mb-4" for="eventIsPublished">Tampil di halaman publik</label>
+                                <p class="text-sm text-secondary-light mb-0">Event muncul di arsip undangan publik.</p>
+                            </div>
+                            <div class="form-switch switch-primary d-flex align-items-center gap-3">
+                                <input type="hidden" name="is_published" value="0">
+                                <input class="form-check-input" id="eventIsPublished" name="is_published" type="checkbox" role="switch" value="1" @checked((string) old('is_published', $period->exists ? (int) $period->is_published : 1) === '1')>
+                                <label class="form-check-label line-height-1 fw-medium text-secondary-light" for="eventIsPublished">Aktif</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </form>
     </div>
 
     <div class="col-xxl-6 col-xl-5 col-12">
         <div class="preview-shell">
-            <div class="preview-card">
-                <div class="preview-toolbar">
+            <div class="shadow-1 radius-12 bg-base overflow-hidden">
+                <div class="card-header border-bottom bg-base py-16 px-24 d-flex align-items-center justify-content-between gap-3 flex-wrap">
                     <div>
-                        <h2>Preview undangan</h2>
-                        <span>Tampilan seperti yang dilihat tamu</span>
+                        <h6 class="text-lg fw-semibold mb-0">Preview undangan</h6>
+                        <p class="text-sm text-secondary-light mb-0">Tampilan seperti yang dilihat tamu</p>
                     </div>
-                    <span data-preview-status>Otomatis</span>
+                    <span class="text-sm text-secondary-light" data-preview-status>Otomatis</span>
                 </div>
-                <div class="preview-frame-wrap">
+                <div class="card-body p-16 bg-neutral-50">
                     <iframe class="preview-frame" id="invitationPreviewFrame" title="Preview undangan"></iframe>
                 </div>
             </div>

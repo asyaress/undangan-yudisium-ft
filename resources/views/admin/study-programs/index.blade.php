@@ -1,7 +1,8 @@
+{{-- Form: edudash/add-new-student | Daftar: edudash/student-list --}}
 @extends('layouts.dashboard')
 
 @section('title', 'Program Studi')
-@section('breadcrumb_parent', 'Kelola Data')
+@section('breadcrumb_parent', 'Pengaturan')
 @section('breadcrumb_active', 'Program Studi')
 @section('page_subtitle', 'Master prodi untuk pengelompokan mahasiswa dan import absensi.')
 
@@ -10,44 +11,52 @@
 
 <div class="row gy-4">
     <div class="col-xl-4">
-        <div class="card shadow-1 radius-8 h-100">
-            <div class="card-body p-24">
-                <h6 class="fw-semibold mb-16">Tambah Program Studi</h6>
-                <form method="post" action="{{ route('admin.study-programs.store') }}" class="d-grid gap-3">
+        <div class="shadow-1 radius-12 bg-base overflow-hidden h-100">
+            <div class="card-header border-bottom bg-base py-16 px-24">
+                <h6 class="text-lg fw-semibold mb-0">Tambah Program Studi</h6>
+            </div>
+            <div class="card-body p-20">
+                <form method="post" action="{{ route('admin.study-programs.store') }}">
                     @csrf
-                    <div>
-                        <label class="form-label fw-semibold text-primary-light">Kode</label>
-                        <input class="form-control" name="code" placeholder="01" maxlength="2" required>
+                    <div class="row gy-3">
+                        <div class="col-12">
+                            <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Kode <span class="text-danger-600">*</span></label>
+                            <input class="form-control" name="code" placeholder="01" maxlength="2" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Nama Prodi <span class="text-danger-600">*</span></label>
+                            <input class="form-control" name="name" placeholder="Teknik Sipil" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Urutan</label>
+                            <input class="form-control" name="sort_order" type="number" min="0" placeholder="1">
+                        </div>
+                        <div class="col-12">
+                            <div class="form-switch switch-primary d-flex align-items-center gap-3">
+                                <input class="form-check-input" name="is_active" type="checkbox" role="switch" value="1" id="studyProgramIsActive" checked>
+                                <label class="form-check-label line-height-1 fw-medium text-secondary-light" for="studyProgramIsActive">Aktif</label>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <button class="btn btn-primary-600 d-inline-flex align-items-center justify-content-center gap-2 w-100" type="submit">
+                                <i class="ri-add-line"></i> Tambah
+                            </button>
+                        </div>
                     </div>
-                    <div>
-                        <label class="form-label fw-semibold text-primary-light">Nama Prodi</label>
-                        <input class="form-control" name="name" placeholder="Teknik Sipil" required>
-                    </div>
-                    <div>
-                        <label class="form-label fw-semibold text-primary-light">Urutan</label>
-                        <input class="form-control" name="sort_order" type="number" min="0" placeholder="1">
-                    </div>
-                    <label class="d-flex align-items-center gap-2 mb-0">
-                        <input class="form-check-input" name="is_active" type="checkbox" value="1" checked>
-                        <span class="text-sm fw-medium">Aktif</span>
-                    </label>
-                    <button class="btn btn-primary-600 d-inline-flex align-items-center justify-content-center gap-2" type="submit">
-                        <i class="ri-add-line"></i> Tambah
-                    </button>
                 </form>
             </div>
         </div>
     </div>
 
     <div class="col-xl-8">
-        <div class="card shadow-1 radius-8 admin-table-card">
-            <div class="card-body p-0">
-                <div class="d-flex align-items-center justify-content-between flex-wrap gap-16 px-20 py-16 border-bottom border-neutral-200">
+        <div class="card h-100">
+            <div class="card-body p-0 dataTable-wrapper">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-16 px-20 py-12 border-bottom border-neutral-200">
                     <div>
                         <h6 class="fw-semibold mb-0">Daftar Program Studi</h6>
-                        <p class="admin-muted mb-0 mt-4">Edit langsung di baris, lalu simpan.</p>
+                        <p class="text-sm text-secondary-light mb-0 mt-4">Edit langsung di baris, lalu simpan.</p>
                     </div>
-                    <span class="admin-chip admin-chip--info">{{ $studyPrograms->count() }} prodi</span>
+                    <span class="bg-info-100 text-info-600 px-12 py-4 radius-4 fw-medium text-sm">{{ $studyPrograms->count() }} prodi</span>
                 </div>
 
                 @if ($studyPrograms->isEmpty())
@@ -57,16 +66,16 @@
                         'text' => 'Tambah prodi di formulir sebelah kiri untuk mulai mengelompokkan mahasiswa.',
                     ])
                 @else
-                    <div class="table-responsive">
+                    <div class="p-0 table-responsive">
                         <table class="table bordered-table mb-0">
                             <thead>
                                 <tr>
-                                    <th>Kode</th>
-                                    <th>Nama Prodi</th>
-                                    <th>Urutan</th>
-                                    <th>Mahasiswa</th>
-                                    <th>Status</th>
-                                    <th></th>
+                                    <th scope="col">Kode</th>
+                                    <th scope="col">Nama Prodi</th>
+                                    <th scope="col">Urutan</th>
+                                    <th scope="col">Mahasiswa</th>
+                                    <th scope="col">Status</th>
+                                    <th scope="col"></th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -80,10 +89,10 @@
                                             <td style="width:110px;"><input class="form-control" name="sort_order" type="number" min="0" value="{{ $studyProgram->sort_order }}"></td>
                                             <td>{{ number_format($studyProgram->participants_count) }}</td>
                                             <td>
-                                                <label class="d-flex align-items-center gap-2 mb-0">
-                                                    <input class="form-check-input" name="is_active" type="checkbox" value="1" @checked($studyProgram->is_active)>
-                                                    <span class="text-sm">Aktif</span>
-                                                </label>
+                                                <div class="form-switch switch-primary d-flex align-items-center gap-2">
+                                                    <input class="form-check-input" name="is_active" type="checkbox" role="switch" value="1" id="studyActive{{ $studyProgram->id }}" @checked($studyProgram->is_active)>
+                                                    <label class="form-check-label text-sm" for="studyActive{{ $studyProgram->id }}">Aktif</label>
+                                                </div>
                                             </td>
                                             <td>
                                                 <button class="btn btn-primary-600 btn-sm" type="submit">Simpan</button>

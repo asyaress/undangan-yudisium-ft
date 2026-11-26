@@ -75,12 +75,12 @@
     </div>
 </div>
 
-<div class="card shadow-1 radius-8 admin-table-card">
-    <div class="card-body p-0">
-        <div class="d-flex align-items-center justify-content-between flex-wrap gap-16 px-20 py-16 border-bottom border-neutral-200">
+<div class="card h-100">
+    <div class="card-body p-0 dataTable-wrapper">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-16 px-20 py-12 border-bottom border-neutral-200">
             <div>
                 <h6 class="fw-semibold mb-0">Daftar Event</h6>
-                <p class="admin-muted mb-0 mt-4">Event yang sedang dikelola ditandai. Hanya satu event yang aktif untuk tamu.</p>
+                <p class="text-sm text-secondary-light mb-0 mt-4">Event yang sedang dikelola ditandai. Hanya satu event yang aktif untuk tamu.</p>
             </div>
         </div>
 
@@ -93,15 +93,15 @@
                 'ctaLabel' => 'Tambah Event',
             ])
         @else
-            <div class="table-responsive">
-                <table class="table bordered-table mb-0 ws-wrap-table" id="eventsTable">
+            <div class="p-0 table-responsive">
+                <table class="table bordered-table mb-0 data-table" id="eventsTable">
                     <thead>
                         <tr>
-                            <th>Event</th>
-                            <th>Jadwal & Lokasi</th>
-                            <th>Status</th>
-                            <th>Statistik</th>
-                            <th class="text-end">Aksi</th>
+                            <th scope="col">Event</th>
+                            <th scope="col">Jadwal & Lokasi</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Statistik</th>
+                            <th scope="col" class="text-end">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -116,32 +116,32 @@
                             @php $isCurrent = ($currentPeriod?->id ?? null) === $period->id; @endphp
                             <tr class="{{ $isCurrent ? 'is-current-event' : '' }}">
                                 <td>
-                                    <div class="admin-title">{{ $period->archive_title }}</div>
+                                    <h6 class="text-md mb-0 fw-medium">{{ $period->archive_title }}</h6>
                                     @if ($isCurrent)
-                                        <span class="admin-chip admin-chip--info mt-4"><i class="ri-focus-3-line"></i> Sedang dikelola</span>
+                                        <span class="bg-info-100 text-info-600 px-12 py-4 radius-4 fw-medium text-sm d-inline-flex align-items-center gap-1 mt-4"><i class="ri-focus-3-line"></i> Sedang dikelola</span>
                                     @endif
                                     <span id="{{ $invitationLinkId }}" class="d-none">{{ $invitationUrl }}</span>
                                     <span id="{{ $checkinLinkId }}" class="d-none">{{ $checkinUrl }}</span>
                                 </td>
                                 <td>
                                     <div class="fw-medium text-primary-light">{{ $period->event_date?->copy()->locale('id')->translatedFormat('d F Y') ?: 'Tanggal belum diatur' }}</div>
-                                    <div class="admin-muted">{{ $period->location ?: 'Lokasi belum diatur' }}</div>
+                                    <div class="text-sm text-secondary-light">{{ $period->location ?: 'Lokasi belum diatur' }}</div>
                                 </td>
                                 <td>
                                     <div class="d-flex flex-wrap gap-2">
-                                        <span class="admin-chip {{ $period->is_active ? 'admin-chip--ok' : 'admin-chip--warn' }}">
+                                        <span class="bg-{{ $period->is_active ? 'success' : 'warning' }}-100 text-{{ $period->is_active ? 'success' : 'warning' }}-600 px-12 py-4 radius-4 fw-medium text-sm">
                                             {{ $period->is_active ? 'Aktif' : 'Arsip' }}
                                         </span>
-                                        <span class="admin-chip {{ $period->is_published ? 'admin-chip--info' : 'admin-chip--mute' }}">
+                                        <span class="bg-{{ $period->is_published ? 'info' : 'neutral' }}-100 text-{{ $period->is_published ? 'info' : 'secondary' }}-600 px-12 py-4 radius-4 fw-medium text-sm">
                                             {{ $period->is_published ? 'Publik' : 'Private' }}
                                         </span>
                                     </div>
                                 </td>
                                 <td>
                                     <div class="d-flex flex-wrap gap-2">
-                                        <div class="admin-metric"><span>Yudisiawan</span><strong>{{ number_format($period->participants_count) }}</strong></div>
-                                        <div class="admin-metric"><span>Tamu</span><strong>{{ number_format($period->recipients_count) }}</strong></div>
-                                        <div class="admin-metric"><span>Hadir</span><strong>{{ number_format($attendingCount) }}</strong></div>
+                                        <span class="bg-neutral-100 text-secondary-light px-10 py-4 radius-4 text-sm">Yudisiawan <strong class="text-primary-light">{{ number_format($period->participants_count) }}</strong></span>
+                                        <span class="bg-neutral-100 text-secondary-light px-10 py-4 radius-4 text-sm">Tamu <strong class="text-primary-light">{{ number_format($period->recipients_count) }}</strong></span>
+                                        <span class="bg-neutral-100 text-secondary-light px-10 py-4 radius-4 text-sm">Hadir <strong class="text-primary-light">{{ number_format($attendingCount) }}</strong></span>
                                     </div>
                                 </td>
                                 <td class="text-end text-nowrap">
@@ -153,9 +153,9 @@
                                             <button type="submit" class="btn btn-sm btn-primary-600">Kelola</button>
                                         </form>
                                     @endunless
-                                    <div class="dropdown admin-action-menu d-inline-block">
-                                        <button type="button" class="dropdown-toggle" data-bs-toggle="dropdown" aria-label="Aksi event">
-                                            <iconify-icon icon="tabler:dots-vertical" class="text-xl"></iconify-icon>
+                                    <div class="dropdown d-inline-block">
+                                        <button type="button" class="text-primary-light text-xl" data-bs-toggle="dropdown" aria-label="Aksi event">
+                                            <iconify-icon icon="tabler:dots-vertical"></iconify-icon>
                                         </button>
                                         <ul class="dropdown-menu dropdown-menu-end border p-12">
                                             <li>
