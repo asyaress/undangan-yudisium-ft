@@ -94,14 +94,29 @@
         </div>
     </div>
 
-    <div class="card h-100">
+    <div class="card h-100 basic-data-table">
         <div class="card-body p-0 dataTable-wrapper">
-            <div class="d-flex align-items-center justify-content-between flex-wrap gap-16 px-20 py-12 border-bottom border-neutral-200">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-12 px-16 py-10 border-bottom border-neutral-200">
                 <div>
                     <h6 class="fw-semibold mb-0">Daftar Kategori</h6>
-                    <p class="text-sm text-secondary-light mb-0 mt-4">{{ $selectedPeriod->name }}</p>
+                    <p class="text-sm text-secondary-light mb-0">{{ $selectedPeriod->name }} · {{ $categories->count() }} kategori</p>
                 </div>
-                <span class="bg-info-100 text-info-600 px-12 py-4 radius-4 fw-medium text-sm">{{ $categories->count() }} kategori</span>
+                <div class="d-flex align-items-center gap-12">
+                    <div class="navbar-search dt-search m-0">
+                        <input type="text" class="dt-input bg-transparent radius-4" placeholder="Cari kategori..." aria-label="Cari kategori">
+                        <iconify-icon icon="ion:search-outline" class="icon"></iconify-icon>
+                    </div>
+                    <div class="d-flex align-items-center gap-8 text-secondary-light text-sm">
+                        <span class="d-none d-sm-inline">Tampil</span>
+                        <div class="dt-length">
+                            <select class="dt-input form-select form-select-sm w-auto" aria-label="Jumlah baris">
+                                <option value="10" selected>10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             @if ($categories->isEmpty())
@@ -225,11 +240,20 @@
         $(function () {
             var table = $('#categoriesTable');
             if (!table.length) return;
-            table.DataTable({
+            var dt = new DataTable('#categoriesTable', {
                 pageLength: 10,
+                lengthChange: true,
+                searching: true,
+                info: true,
+                paging: true,
                 order: [[0, 'asc']],
+                layout: {
+                    topStart: null,
+                    topEnd: null,
+                    bottomStart: 'info',
+                    bottomEnd: 'paging'
+                },
                 language: {
-                    search: 'Cari:',
                     lengthMenu: 'Tampilkan _MENU_',
                     info: '_START_–_END_ dari _TOTAL_ kategori',
                     infoEmpty: 'Belum ada kategori',
@@ -237,6 +261,13 @@
                     paginate: { previous: 'Sebelumnya', next: 'Berikutnya' }
                 },
                 columnDefs: [{ orderable: false, targets: [4, 5] }]
+            });
+            var $wrap = table.closest('.dataTable-wrapper');
+            $wrap.find('.dt-search .dt-input').on('keyup', function () {
+                dt.search(this.value).draw();
+            });
+            $wrap.find('.dt-length .dt-input').on('change', function () {
+                dt.page.len(Number(this.value) || 10).draw();
             });
         });
     </script>

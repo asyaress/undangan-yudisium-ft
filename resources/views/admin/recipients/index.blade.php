@@ -4,7 +4,6 @@
 @section('title', 'Tamu Undangan')
 @section('breadcrumb_parent', 'Data Undangan')
 @section('breadcrumb_active', $category->title)
-@section('page_subtitle', 'Pilih kategori, lalu tambah tamu satu per satu atau import dari Excel.')
 
 @section('page_actions')
     <a class="btn btn-outline-primary-600 d-flex align-items-center gap-2" href="{{ request()->fullUrlWithQuery(['tab' => 'import']) }}">
@@ -28,16 +27,9 @@
         default => 'Terbuka untuk umum',
     };
 
-    $accessHelp = match (true) {
-        $category->usesPrivateAccess() => 'Setiap tamu punya link pribadi. Salin atau kirim link per orang lewat WhatsApp.',
-        $category->usesNipAccess() => 'Semua tamu kategori ini memakai satu link. Mereka membuka undangan dengan memasukkan NIP.',
-        $category->usesNameAccess() => 'Semua tamu kategori ini memakai satu link. Mereka membuka undangan dengan mencari nama.',
-        default => 'Satu link untuk seluruh tamu kategori ini.',
-    };
-
     $statusFilters = array_filter([
         '' => ['Semua', $stats['total']],
-        'pending' => ['Belum menjawab', $stats['pending']],
+        'pending' => ['Belum', $stats['pending']],
         'attending' => ['Hadir', $stats['attending']],
         'declined' => ['Berhalangan', $stats['declined']],
         'represented' => $category->usesPrivateAccess() ? ['Diwakilkan', $stats['represented']] : null,
@@ -53,32 +45,26 @@
     'selectedId' => $periodId,
 ])
 
-<div class="card radius-12 bg-base mb-24">
-    <div class="card-body p-16 pb-0">
-        <ul class="nav nav-pills style-three px-0 border-bottom-0 flex-wrap" role="tablist" aria-label="Kategori tamu">
+{{-- Satu kartu: kategori + tab Daftar/Import --}}
+<div class="card radius-12 bg-base mb-16">
+    <div class="card-body py-12 px-16">
+        <div class="d-flex flex-wrap align-items-center gap-2 overflow-x-auto pb-8 mb-8 border-bottom border-neutral-200" role="tablist" aria-label="Kategori tamu">
             @foreach ($categoryTabs as $catTab)
-                <li class="nav-item" role="presentation">
-                    <a href="{{ route('admin.recipients.index', ['categorySlug' => $catTab['slug']]) }}"
-                       class="nav-link px-24 {{ $catTab['slug'] === $category->slug ? 'active' : '' }}">
-                        {{ $catTab['title'] }}
-                        <span class="bg-primary-50 text-primary-600 text-xs fw-semibold px-8 py-2 radius-4 ms-1">{{ $catTab['count'] }}</span>
-                    </a>
-                </li>
+                <a href="{{ route('admin.recipients.index', ['categorySlug' => $catTab['slug']]) }}"
+                   class="btn btn-sm text-nowrap {{ $catTab['slug'] === $category->slug ? 'btn-primary-600' : 'btn-outline-secondary' }}">
+                    {{ $catTab['title'] }}
+                    <span class="ms-1 opacity-75">{{ $catTab['count'] }}</span>
+                </a>
             @endforeach
-        </ul>
-    </div>
-</div>
-
-<div class="card radius-12 bg-base mb-24">
-    <div class="card-body p-16 pb-0">
+        </div>
         <ul class="nav nav-pills style-three px-0 border-bottom-0" role="tablist">
             <li class="nav-item" role="presentation">
-                <a href="{{ request()->fullUrlWithQuery(['tab' => 'list']) }}" class="nav-link px-24 {{ $tab === 'list' ? 'active' : '' }}">
-                    Daftar tamu <span class="bg-primary-50 text-primary-600 text-xs fw-semibold px-8 py-2 radius-4 ms-1">{{ $stats['total'] }}</span>
+                <a href="{{ request()->fullUrlWithQuery(['tab' => 'list']) }}" class="nav-link px-16 py-8 {{ $tab === 'list' ? 'active' : '' }}">
+                    Daftar <span class="text-xs ms-1">({{ $stats['total'] }})</span>
                 </a>
             </li>
             <li class="nav-item" role="presentation">
-                <a href="{{ request()->fullUrlWithQuery(['tab' => 'import']) }}" class="nav-link px-24 border-end-0 {{ $tab === 'import' ? 'active' : '' }}">
+                <a href="{{ request()->fullUrlWithQuery(['tab' => 'import']) }}" class="nav-link px-16 py-8 border-end-0 {{ $tab === 'import' ? 'active' : '' }}">
                     Import Excel
                 </a>
             </li>
@@ -88,7 +74,7 @@
 
 @if ($tab === 'import')
     @if (session('import_errors'))
-        <div class="alert alert-warning mb-24" role="alert">
+        <div class="alert alert-warning mb-16" role="alert">
             <strong>Beberapa baris tidak tersimpan:</strong>
             <ul class="mb-0 mt-2">
                 @foreach (session('import_errors') as $importError)
@@ -98,14 +84,14 @@
         </div>
     @endif
 
-    <div class="row gy-4 mb-24">
+    <div class="row gy-4">
         <div class="col-lg-4">
             <div class="shadow-1 radius-12 bg-base h-100 overflow-hidden">
-                <div class="card-header border-bottom bg-base py-16 px-24">
-                    <h6 class="text-lg fw-semibold mb-0"><span class="bg-primary-50 text-primary-600 px-10 py-4 radius-4 me-8">1</span> Unduh template</h6>
+                <div class="card-header border-bottom bg-base py-12 px-20">
+                    <h6 class="text-md fw-semibold mb-0"><span class="bg-primary-50 text-primary-600 px-8 py-2 radius-4 me-8">1</span> Unduh template</h6>
                 </div>
-                <div class="card-body p-20">
-                    <p class="text-secondary-light mb-16">Template khusus kategori <strong>{{ $category->title }}</strong>, kolomnya sudah sesuai.</p>
+                <div class="card-body p-16">
+                    <p class="text-secondary-light text-sm mb-12">Template khusus kategori <strong>{{ $category->title }}</strong>.</p>
                     <a class="btn btn-outline-primary-600 btn-sm d-inline-flex align-items-center gap-2" href="{{ route('admin.recipients.template', ['categorySlug' => $category->slug, 'period_id' => $periodId]) }}">
                         <i class="ri-download-2-line"></i> Unduh template
                     </a>
@@ -114,33 +100,31 @@
         </div>
         <div class="col-lg-4">
             <div class="shadow-1 radius-12 bg-base h-100 overflow-hidden">
-                <div class="card-header border-bottom bg-base py-16 px-24">
-                    <h6 class="text-lg fw-semibold mb-0"><span class="bg-primary-50 text-primary-600 px-10 py-4 radius-4 me-8">2</span> Isi data tamu</h6>
+                <div class="card-header border-bottom bg-base py-12 px-20">
+                    <h6 class="text-md fw-semibold mb-0"><span class="bg-primary-50 text-primary-600 px-8 py-2 radius-4 me-8">2</span> Isi data tamu</h6>
                 </div>
-                <div class="card-body p-20">
-                    <p class="text-secondary-light mb-0">
-                        Satu baris satu orang. Nama wajib diisi{{ $category->usesNipAccess() ? ', NIP wajib berupa angka' : '' }}.
-                        Nama yang sudah ada akan diperbarui, tidak dobel.
+                <div class="card-body p-16">
+                    <p class="text-secondary-light text-sm mb-0">
+                        Satu baris satu orang. Nama wajib{{ $category->usesNipAccess() ? ', NIP angka' : '' }}. Nama yang sudah ada diperbarui.
                     </p>
                 </div>
             </div>
         </div>
         <div class="col-lg-4">
             <div class="shadow-1 radius-12 bg-base h-100 overflow-hidden">
-                <div class="card-header border-bottom bg-base py-16 px-24">
-                    <h6 class="text-lg fw-semibold mb-0"><span class="bg-primary-50 text-primary-600 px-10 py-4 radius-4 me-8">3</span> Upload file</h6>
+                <div class="card-header border-bottom bg-base py-12 px-20">
+                    <h6 class="text-md fw-semibold mb-0"><span class="bg-primary-50 text-primary-600 px-8 py-2 radius-4 me-8">3</span> Upload file</h6>
                 </div>
-                <div class="card-body p-20">
+                <div class="card-body p-16">
                     <form method="post" action="{{ route('admin.recipients.import', $category->slug) }}" enctype="multipart/form-data">
                         @csrf
                         <input type="hidden" name="period_id" value="{{ $periodId }}">
-                        <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">File Excel <span class="text-danger-600">*</span></label>
-                        <div class="drop-zone height-44-px p-4 d-flex justify-content-center align-items-center text-center fw-medium text-md cursor-pointer border border-neutral-400 radius-8 border-dashed bg-hover-neutral-200 mb-16">
-                            <span class="drop-zone__prompt">Seret & lepas file di sini atau klik</span>
+                        <div class="drop-zone height-44-px p-4 d-flex justify-content-center align-items-center text-center fw-medium text-sm cursor-pointer border border-neutral-400 radius-8 border-dashed bg-hover-neutral-200 mb-12">
+                            <span class="drop-zone__prompt">Seret file atau klik</span>
                             <input type="file" name="file" class="drop-zone__input" accept=".xlsx" required>
                         </div>
                         <button class="btn btn-primary-600 btn-sm d-inline-flex align-items-center gap-2" type="submit">
-                            <i class="ri-upload-2-line"></i> Import ke {{ $category->title }}
+                            <i class="ri-upload-2-line"></i> Import
                         </button>
                     </form>
                 </div>
@@ -148,49 +132,50 @@
         </div>
     </div>
 @else
-    <div class="card shadow-1 radius-8 mb-24">
-        <div class="card-body p-20 d-flex flex-wrap align-items-center gap-3">
-            <div class="w-44-px h-44-px bg-primary-50 text-primary-600 rounded-circle d-flex justify-content-center align-items-center text-xl flex-shrink-0">
-                <i class="{{ $category->usesPrivateAccess() ? 'ri-key-2-line' : 'ri-links-line' }}"></i>
-            </div>
-            <div class="flex-grow-1" style="min-width: 240px">
-                <h6 class="text-md fw-semibold mb-0">Cara tamu membuka undangan: {{ $accessLabel }}</h6>
-                <p class="text-sm text-secondary-light mb-0">{{ $accessHelp }}</p>
-            </div>
-            @if ($category->usesPrivateAccess())
-                <textarea id="bulkRecipientLinks" class="d-none" readonly>{{ $bulkLinks }}</textarea>
-                <button class="btn btn-outline-primary-600 btn-sm d-inline-flex align-items-center gap-2" type="button" data-copy="bulkRecipientLinks" @disabled($recipients->isEmpty())>
-                    <i class="ri-file-copy-line"></i> Salin semua link ({{ $recipients->count() }})
-                </button>
-            @else
-                <div class="d-flex gap-2 flex-grow-1" style="max-width: 520px">
-                    <input id="bulkRecipientLinks" class="form-control form-control-sm" value="{{ $bulkLinks }}" readonly>
-                    <button class="btn btn-primary-600 btn-sm flex-shrink-0" type="button" data-copy="bulkRecipientLinks">Salin link</button>
-                </div>
-            @endif
-        </div>
-    </div>
-
-    <div class="card h-100">
+    <div class="card h-100 basic-data-table">
         <div class="card-body p-0 dataTable-wrapper">
-            <div class="d-flex align-items-center justify-content-between flex-wrap gap-16 px-20 py-12 border-bottom border-neutral-200">
-                <form method="get" class="d-flex flex-wrap align-items-center gap-16 flex-grow-1">
-                    <input type="hidden" name="tab" value="list">
-                    <input type="hidden" name="rsvp" value="{{ $rsvpFilter }}">
-                    <div class="d-flex flex-wrap gap-2">
-                        @foreach ($statusFilters as $value => [$label, $count])
-                            <a href="{{ request()->fullUrlWithQuery(['rsvp' => $value ?: null, 'tab' => 'list']) }}"
-                               class="btn btn-sm {{ $rsvpFilter === (string) $value ? 'btn-primary-600' : 'btn-outline-secondary' }}">
-                                {{ $label }} <span class="text-xs">({{ $count }})</span>
-                            </a>
-                        @endforeach
-                    </div>
+            {{-- Toolbar kompak: akses + filter status + cari + length --}}
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-12 px-16 py-10 border-bottom border-neutral-200">
+                <div class="d-flex flex-wrap align-items-center gap-8 flex-grow-1">
+                    <span class="text-sm text-secondary-light d-none d-md-inline">
+                        <i class="{{ $category->usesPrivateAccess() ? 'ri-key-2-line' : 'ri-links-line' }}"></i>
+                        {{ $accessLabel }}
+                    </span>
+                    @if ($category->usesPrivateAccess())
+                        <textarea id="bulkRecipientLinks" class="d-none" readonly>{{ $bulkLinks }}</textarea>
+                        <button class="btn btn-outline-primary-600 btn-sm" type="button" data-copy="bulkRecipientLinks" @disabled($recipients->isEmpty())>
+                            <i class="ri-file-copy-line"></i> Salin semua link
+                        </button>
+                    @else
+                        <div class="d-flex gap-2 align-items-center" style="max-width: 360px; min-width: 200px;">
+                            <input id="bulkRecipientLinks" class="form-control form-control-sm" value="{{ $bulkLinks }}" readonly>
+                            <button class="btn btn-primary-600 btn-sm flex-shrink-0" type="button" data-copy="bulkRecipientLinks">Salin</button>
+                        </div>
+                    @endif
+                    <span class="vr d-none d-lg-inline mx-4"></span>
+                    @foreach ($statusFilters as $value => [$label, $count])
+                        <a href="{{ request()->fullUrlWithQuery(['rsvp' => $value ?: null, 'tab' => 'list', 'q' => null]) }}"
+                           class="btn btn-sm py-4 px-10 {{ $rsvpFilter === (string) $value ? 'btn-primary-600' : 'btn-outline-secondary' }}">
+                            {{ $label }} {{ $count }}
+                        </a>
+                    @endforeach
+                </div>
+                <div class="d-flex align-items-center gap-12 flex-wrap">
                     <div class="navbar-search dt-search m-0">
-                        <input type="text" class="dt-input bg-transparent radius-4" name="q" value="{{ $search }}" placeholder="Cari nama, NIP, atau jabatan">
+                        <input type="text" class="dt-input bg-transparent radius-4" placeholder="Cari nama / jabatan..." aria-label="Cari di tabel">
                         <iconify-icon icon="ion:search-outline" class="icon"></iconify-icon>
                     </div>
-                    <button class="btn btn-outline-primary-600 btn-sm" type="submit">Cari</button>
-                </form>
+                    <div class="d-flex align-items-center gap-8 text-secondary-light text-sm">
+                        <span class="d-none d-sm-inline">Tampil</span>
+                        <div class="dt-length">
+                            <select class="dt-input form-select form-select-sm w-auto" aria-label="Jumlah baris">
+                                <option value="10" selected>10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <form id="recipientBulkDeleteForm" method="post" action="{{ route('admin.recipients.destroy-selected', $category->slug) }}">
@@ -210,7 +195,7 @@
                     'ctaLabel' => 'Tambah Tamu',
                 ])
             @else
-                <div class="d-flex align-items-center justify-content-between px-20 py-10 border-bottom border-neutral-200">
+                <div class="d-flex align-items-center justify-content-between px-16 py-8 border-bottom border-neutral-200">
                     <span class="text-sm text-secondary-light"><span data-selected-count>0</span> dipilih</span>
                     <button class="btn btn-outline-danger-600 btn-sm" type="button" data-bulk-delete disabled data-bs-toggle="modal" data-bs-target="#recipientBulkDeleteModal">
                         <i class="ri-delete-bin-6-line"></i> Hapus dari kategori
@@ -275,19 +260,19 @@
                                     </td>
                                     <td>
                                         @if ($recipient->rsvp_status === 'attending')
-                                            <span class="bg-success-100 text-success-600 px-24 py-4 radius-4 fw-medium text-sm">Hadir</span>
+                                            <span class="bg-success-100 text-success-600 px-16 py-4 radius-4 fw-medium text-sm">Hadir</span>
                                         @elseif ($recipient->rsvp_status === 'declined')
-                                            <span class="bg-danger-100 text-danger-600 px-24 py-4 radius-4 fw-medium text-sm">Berhalangan</span>
+                                            <span class="bg-danger-100 text-danger-600 px-16 py-4 radius-4 fw-medium text-sm">Berhalangan</span>
                                         @elseif ($recipient->rsvp_status === 'represented')
-                                            <span class="bg-info-100 text-info-600 px-24 py-4 radius-4 fw-medium text-sm">Diwakilkan</span>
+                                            <span class="bg-info-100 text-info-600 px-16 py-4 radius-4 fw-medium text-sm">Diwakilkan</span>
                                         @else
-                                            <span class="bg-warning-100 text-warning-600 px-24 py-4 radius-4 fw-medium text-sm">Belum</span>
+                                            <span class="bg-warning-100 text-warning-600 px-16 py-4 radius-4 fw-medium text-sm">Belum</span>
                                         @endif
                                     </td>
                                     <td class="text-end text-nowrap">
                                         @if ($category->usesPrivateAccess())
                                             <button class="btn btn-sm btn-outline-primary-600" type="button" data-copy="{{ $linkId }}" title="Salin link pribadi">
-                                                <i class="ri-file-copy-line"></i> Link
+                                                <i class="ri-file-copy-line"></i>
                                             </button>
                                             <a class="btn btn-sm btn-outline-success-600" href="https://wa.me/{{ $waNumber }}?text={{ rawurlencode($waText) }}" target="_blank" rel="noopener" title="Kirim lewat WhatsApp">
                                                 <i class="ri-whatsapp-line"></i>
@@ -379,19 +364,38 @@
     <script>
         $(function () {
             if (!$('#recipientsTable').length) return;
-            $('#recipientsTable').DataTable({
-                pageLength: 25,
-                searching: false,
+
+            var table = new DataTable('#recipientsTable', {
+                pageLength: 10,
+                lengthChange: true,
+                searching: true,
+                info: true,
+                paging: true,
                 autoWidth: false,
                 order: [[1, 'asc']],
+                layout: {
+                    topStart: null,
+                    topEnd: null,
+                    bottomStart: 'info',
+                    bottomEnd: 'paging'
+                },
                 language: {
                     lengthMenu: 'Tampilkan _MENU_',
                     info: '_START_–_END_ dari _TOTAL_ tamu',
                     infoEmpty: 'Belum ada tamu',
+                    infoFiltered: '(dari _MAX_)',
                     zeroRecords: 'Tidak ditemukan',
                     paginate: { previous: 'Sebelumnya', next: 'Berikutnya' }
                 },
                 columnDefs: [{ orderable: false, targets: [0, -1] }]
+            });
+
+            var $wrap = $('#recipientsTable').closest('.dataTable-wrapper');
+            $wrap.find('.dt-search .dt-input').on('keyup', function () {
+                table.search(this.value).draw();
+            });
+            $wrap.find('.dt-length .dt-input').on('change', function () {
+                table.page.len(Number(this.value) || 10).draw();
             });
         });
 

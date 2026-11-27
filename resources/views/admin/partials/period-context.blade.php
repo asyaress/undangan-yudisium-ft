@@ -11,19 +11,19 @@
     $isArchive = $contextPeriod && ! $contextPeriod->is_active;
 @endphp
 @if ($contextPeriod)
-    <div class="alert {{ $isArchive ? 'alert-warning' : 'alert-primary' }} d-flex flex-wrap align-items-center gap-2 mb-24" role="alert">
-        <i class="{{ $isArchive ? 'ri-archive-line' : 'ri-calendar-check-line' }} text-lg"></i>
-        <span class="flex-grow-1">
+    <div class="alert {{ $isArchive ? 'alert-warning' : 'alert-primary' }} d-flex flex-wrap align-items-center gap-2 py-8 px-16 mb-16" role="alert">
+        <i class="{{ $isArchive ? 'ri-archive-line' : 'ri-calendar-check-line' }}"></i>
+        <span class="flex-grow-1 text-sm">
             Data untuk <strong>{{ $contextPeriod->name }}</strong>
             @if ($isArchive)
-                · event arsip, perubahan berlaku untuk event lama ini.
+                · event arsip
             @endif
             @if ($hint)
                 <span class="d-none d-md-inline">· {{ $hint }}</span>
             @endif
         </span>
         @if ($previewUrl)
-            <a href="{{ $previewUrl }}" target="_blank" rel="noopener" class="fw-semibold d-inline-flex align-items-center gap-1">
+            <a href="{{ $previewUrl }}" target="_blank" rel="noopener" class="fw-semibold text-sm d-inline-flex align-items-center gap-1">
                 <i class="ri-eye-line"></i> Preview
             </a>
         @endif

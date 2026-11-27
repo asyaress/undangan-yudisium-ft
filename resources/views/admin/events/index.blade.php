@@ -75,12 +75,28 @@
     </div>
 </div>
 
-<div class="card h-100">
+<div class="card h-100 basic-data-table">
     <div class="card-body p-0 dataTable-wrapper">
-        <div class="d-flex align-items-center justify-content-between flex-wrap gap-16 px-20 py-12 border-bottom border-neutral-200">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-12 px-16 py-10 border-bottom border-neutral-200">
             <div>
                 <h6 class="fw-semibold mb-0">Daftar Event</h6>
-                <p class="text-sm text-secondary-light mb-0 mt-4">Event yang sedang dikelola ditandai. Hanya satu event yang aktif untuk tamu.</p>
+                <p class="text-sm text-secondary-light mb-0">Event dikelola ditandai · satu event aktif untuk tamu</p>
+            </div>
+            <div class="d-flex align-items-center gap-12">
+                <div class="navbar-search dt-search m-0">
+                    <input type="text" class="dt-input bg-transparent radius-4" placeholder="Cari event..." aria-label="Cari event">
+                    <iconify-icon icon="ion:search-outline" class="icon"></iconify-icon>
+                </div>
+                <div class="d-flex align-items-center gap-8 text-secondary-light text-sm">
+                    <span class="d-none d-sm-inline">Tampil</span>
+                    <div class="dt-length">
+                        <select class="dt-input form-select form-select-sm w-auto" aria-label="Jumlah baris">
+                            <option value="10" selected>10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                        </select>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -213,12 +229,21 @@
     <script>
         $(function () {
             if (!$('#eventsTable').length) return;
-            $('#eventsTable').DataTable({
+            var table = new DataTable('#eventsTable', {
                 pageLength: 10,
+                lengthChange: true,
+                searching: true,
+                info: true,
+                paging: true,
                 autoWidth: false,
                 order: [],
+                layout: {
+                    topStart: null,
+                    topEnd: null,
+                    bottomStart: 'info',
+                    bottomEnd: 'paging'
+                },
                 language: {
-                    search: 'Cari:',
                     lengthMenu: 'Tampilkan _MENU_',
                     info: '_START_–_END_ dari _TOTAL_ event',
                     infoEmpty: 'Belum ada event',
@@ -226,6 +251,13 @@
                     paginate: { previous: 'Sebelumnya', next: 'Berikutnya' }
                 },
                 columnDefs: [{ orderable: false, targets: [3, 4] }]
+            });
+            var $wrap = $('#eventsTable').closest('.dataTable-wrapper');
+            $wrap.find('.dt-search .dt-input').on('keyup', function () {
+                table.search(this.value).draw();
+            });
+            $wrap.find('.dt-length .dt-input').on('change', function () {
+                table.page.len(Number(this.value) || 10).draw();
             });
         });
     </script>
