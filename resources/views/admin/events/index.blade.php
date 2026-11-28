@@ -3,8 +3,6 @@
 @section('title', 'Semua Event')
 @section('breadcrumb_parent', 'Pengaturan')
 @section('breadcrumb_active', 'Semua Event')
-@section('page_subtitle', 'Daftar seluruh periode yudisium. Tekan tombol Kelola untuk berpindah ke event lain.')
-
 @section('page_actions')
     <a class="btn btn-primary-600 d-flex align-items-center gap-2" href="{{ route('admin.events.create') }}">
         <i class="ri-add-large-line text-md"></i>
@@ -20,67 +18,13 @@
     $publishedCount = $periods->where('is_published', true)->count();
 @endphp
 
-<div class="row gy-4 mb-24">
-    <div class="col-sm-6 col-xl-3">
-        <div class="card shadow-1 radius-8 gradient-bg-end-1 h-100">
-            <div class="card-body p-20">
-                <div class="d-flex align-items-center gap-3 mb-12">
-                    <div class="w-44-px h-44-px bg-warning-600 rounded-circle d-flex justify-content-center align-items-center">
-                        <img src="{{ asset('edudash/images/icons/dashboard-icon1.png') }}" alt="">
-                    </div>
-                    <p class="fw-medium text-primary-light mb-0">Total Event</p>
-                </div>
-                <h6 class="mb-0">{{ number_format($periods->count()) }}</h6>
-            </div>
-        </div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="card shadow-1 radius-8 gradient-bg-end-5 h-100">
-            <div class="card-body p-20">
-                <div class="d-flex align-items-center gap-3 mb-12">
-                    <div class="w-44-px h-44-px bg-success-600 rounded-circle d-flex justify-content-center align-items-center">
-                        <img src="{{ asset('edudash/images/icons/dashboard-icon5.png') }}" alt="">
-                    </div>
-                    <p class="fw-medium text-primary-light mb-0">Aktif</p>
-                </div>
-                <h6 class="mb-0">{{ number_format($activeCount) }}</h6>
-            </div>
-        </div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="card shadow-1 radius-8 gradient-bg-end-2 h-100">
-            <div class="card-body p-20">
-                <div class="d-flex align-items-center gap-3 mb-12">
-                    <div class="w-44-px h-44-px bg-blue-600 rounded-circle d-flex justify-content-center align-items-center">
-                        <img src="{{ asset('edudash/images/icons/dashboard-icon2.png') }}" alt="">
-                    </div>
-                    <p class="fw-medium text-primary-light mb-0">Publik</p>
-                </div>
-                <h6 class="mb-0">{{ number_format($publishedCount) }}</h6>
-            </div>
-        </div>
-    </div>
-    <div class="col-sm-6 col-xl-3">
-        <div class="card shadow-1 radius-8 gradient-bg-end-4 h-100">
-            <div class="card-body p-20">
-                <div class="d-flex align-items-center gap-3 mb-12">
-                    <div class="w-44-px h-44-px bg-primary-600 rounded-circle d-flex justify-content-center align-items-center">
-                        <img src="{{ asset('edudash/images/icons/dashboard-icon4.png') }}" alt="">
-                    </div>
-                    <p class="fw-medium text-primary-light mb-0">Arsip</p>
-                </div>
-                <h6 class="mb-0">{{ number_format(max(0, $periods->count() - $activeCount)) }}</h6>
-            </div>
-        </div>
-    </div>
-</div>
-
 <div class="card h-100 basic-data-table">
     <div class="card-body p-0 dataTable-wrapper">
-        <div class="d-flex align-items-center justify-content-between flex-wrap gap-12 px-16 py-10 border-bottom border-neutral-200">
-            <div>
-                <h6 class="fw-semibold mb-0">Daftar Event</h6>
-                <p class="text-sm text-secondary-light mb-0">Event dikelola ditandai · satu event aktif untuk tamu</p>
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-8 px-16 py-8 border-bottom border-neutral-200">
+            <div class="d-flex flex-wrap align-items-center gap-8">
+                <span class="bg-neutral-100 text-primary-light px-10 py-4 radius-8 text-sm"><strong>{{ number_format($periods->count()) }}</strong> event</span>
+                <span class="bg-success-50 text-success-600 px-10 py-4 radius-8 text-sm"><strong>{{ number_format($activeCount) }}</strong> aktif</span>
+                <span class="bg-info-50 text-info-600 px-10 py-4 radius-8 text-sm"><strong>{{ number_format($publishedCount) }}</strong> publik</span>
             </div>
             <div class="d-flex align-items-center gap-12">
                 <div class="navbar-search dt-search m-0">

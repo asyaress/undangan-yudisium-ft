@@ -102,14 +102,7 @@
                             @if ($isEdit)
                                 <input type="hidden" name="period_id" value="{{ $category->period_id }}" data-period-field>
                             @else
-                                <div class="col-12">
-                                    <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Untuk event</label>
-                                    <select class="form-control form-select" name="period_id" data-period-select required>
-                                        @foreach ($periods as $period)
-                                            <option value="{{ $period->id }}" @selected($selectedPeriod?->id === $period->id)>{{ $period->name }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
+                                <input type="hidden" name="period_id" value="{{ $selectedPeriod?->id }}" data-period-field>
                             @endif
 
                             <div class="col-12">

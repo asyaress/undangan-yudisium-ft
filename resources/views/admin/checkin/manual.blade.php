@@ -1,10 +1,10 @@
 @extends('layouts.dashboard')
 
-@section('title', 'Check-in Peserta')
-@section('breadcrumb_parent', 'Operasional')
-@section('breadcrumb_active', 'Check-in Peserta')
+@section('title', 'Check-in Manual')
+@section('breadcrumb_parent', 'Hari H')
+@section('breadcrumb_active', 'Check-in Manual')
 
-@section('page_subtitle', 'Proses check-in cepat: pilih event, scan QR / ketik NIM, pantau live.')
+@section('page_subtitle', 'Scan QR peserta atau ketik NIM. Daftar check-in diperbarui otomatis.')
 @section('page_actions')
     <a class="btn btn-primary-600 d-flex align-items-center gap-2" href="{{ route('admin.checkin.scanner.index', ['period_id' => $period?->id]) }}">
         <i class="ri-qr-scan-2-line"></i> Scan via HP
@@ -21,55 +21,16 @@
     data-live-url="{{ route('admin.checkin.manual.live', ['period_id' => $period?->id]) }}"
     data-period-id="{{ $period?->id }}"
     data-csrf="{{ csrf_token() }}">
-    <div class="checkin-topbar card shadow-1 radius-8">
-        <div class="card-body p-16 d-flex flex-wrap align-items-center justify-content-between gap-3">
-            <form class="event-switcher d-flex flex-wrap align-items-center gap-2 mb-0" method="get" action="{{ route('admin.checkin.manual.index') }}">
-                <label class="text-sm fw-semibold text-primary-light mb-0" for="period_id">Event</label>
-                <select class="form-control form-select w-auto" id="period_id" name="period_id" onchange="this.form.submit()">
-                    @foreach ($adminPeriods as $p)
-                        <option value="{{ $p->id }}" @selected($period?->id === $p->id)>{{ $p->name }}</option>
-                    @endforeach
-                </select>
-            </form>
-            <div class="live-chip" aria-live="polite">
-                <span></span>
-                <strong id="lastSync">Realtime aktif</strong>
-            </div>
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-12">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="bg-neutral-100 text-primary-light px-10 py-4 radius-8 text-sm"><strong data-stat="total">{{ number_format($livePayload['summary']['total'] ?? 0) }}</strong> peserta</span>
+            <span class="bg-success-50 text-success-600 px-10 py-4 radius-8 text-sm"><strong data-stat="attending">{{ number_format($livePayload['summary']['attending'] ?? 0) }}</strong> hadir</span>
+            <span class="bg-primary-50 text-primary-600 px-10 py-4 radius-8 text-sm"><strong data-stat="checked_in">{{ number_format($livePayload['summary']['checked_in'] ?? 0) }}</strong> check-in</span>
+            <span class="bg-warning-100 text-warning-600 px-10 py-4 radius-8 text-sm"><strong data-stat="remaining">{{ number_format($livePayload['summary']['remaining'] ?? 0) }}</strong> belum</span>
         </div>
-    </div>
-
-    <div class="row gy-4 stat-grid">
-        <div class="col-sm-6 col-xl-3">
-            <div class="card shadow-1 radius-8 gradient-bg-end-1 h-100 stat-card">
-                <div class="card-body p-20">
-                    <p class="fw-medium text-primary-light mb-8">Total Peserta</p>
-                    <h6 class="mb-0" data-stat="total">{{ number_format($livePayload['summary']['total'] ?? 0) }}</h6>
-                </div>
-            </div>
-        </div>
-        <div class="col-sm-6 col-xl-3">
-            <div class="card shadow-1 radius-8 gradient-bg-end-2 h-100 stat-card">
-                <div class="card-body p-20">
-                    <p class="fw-medium text-primary-light mb-8">Konfirmasi Hadir</p>
-                    <h6 class="mb-0" data-stat="attending">{{ number_format($livePayload['summary']['attending'] ?? 0) }}</h6>
-                </div>
-            </div>
-        </div>
-        <div class="col-sm-6 col-xl-3">
-            <div class="card shadow-1 radius-8 gradient-bg-end-3 h-100 stat-card">
-                <div class="card-body p-20">
-                    <p class="fw-medium text-primary-light mb-8">Sudah Check-in</p>
-                    <h6 class="mb-0" data-stat="checked_in">{{ number_format($livePayload['summary']['checked_in'] ?? 0) }}</h6>
-                </div>
-            </div>
-        </div>
-        <div class="col-sm-6 col-xl-3">
-            <div class="card shadow-1 radius-8 gradient-bg-end-4 h-100 stat-card">
-                <div class="card-body p-20">
-                    <p class="fw-medium text-primary-light mb-8">Belum Check-in</p>
-                    <h6 class="mb-0" data-stat="remaining">{{ number_format($livePayload['summary']['remaining'] ?? 0) }}</h6>
-                </div>
-            </div>
+        <div class="live-chip" aria-live="polite">
+            <span></span>
+            <strong id="lastSync">Realtime aktif</strong>
         </div>
     </div>
 

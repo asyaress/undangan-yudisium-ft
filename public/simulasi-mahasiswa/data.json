@@ -1,0 +1,20 @@
+{
+    "period_id": 4,
+    "period_slug": "yudisium-tahun-2026-angkatan-84-periode-4",
+    "period_name": "Yudisium Tahun 2026 Angkatan 84 Periode 4",
+    "participant_id": 306,
+    "nim": "9999000126",
+    "name": "Alya Putri Simulasi",
+    "token": "hn2zoghiyx8dqciyyku2iopt",
+    "prodi": "Teknik Sipil",
+    "rsvp_status": "attending",
+    "checkin_status": "checked_in",
+    "checked_in_at": "2026-11-28 14:22:42",
+    "gate": "http://localhost?event=yudisium-tahun-2026-angkatan-84-periode-4&to=yudisiawan",
+    "personal": "http://localhost?event=yudisium-tahun-2026-angkatan-84-periode-4&to=yudisiawan&ref=hn2zoghiyx8dqciyyku2iopt",
+    "qr_card": "http://localhost?event=yudisium-tahun-2026-angkatan-84-periode-4&to=yudisiawan&ref=hn2zoghiyx8dqciyyku2iopt#letterStudentQr",
+    "checkin_admin": "http://localhost/admin/checkin/manual?period_id=4",
+    "rekap": "http://localhost/monitoring/mahasiswa?period_id=4&q=Alya&status=checked_in",
+    "simulasi_ui": "http://localhost/simulasi-mahasiswa",
+    "qr": "YFT|4|306|hn2zoghiyx8dqciyyku2iopt"
+}

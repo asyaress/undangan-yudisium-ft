@@ -37,7 +37,7 @@
         <div class="card-body p-24 bg-primary-600">
             <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
                 <div class="min-w-0 text-white">
-                    <span class="bg-white bg-opacity-20 text-white text-xs fw-semibold px-10 py-4 radius-4 d-inline-flex mb-12">
+                    <span class="bg-white text-primary-600 text-xs fw-semibold px-10 py-4 radius-4 d-inline-flex mb-12">
                         {{ $period->is_active ? 'Event aktif' : 'Event arsip' }}
                     </span>
                     <h6 class="text-white fw-semibold mb-12">{{ $period->name }}</h6>

@@ -6,13 +6,14 @@
             if (!input) return;
 
             var value = typeof input.value === 'string' ? input.value : input.textContent;
+            var isWa = (targetId || '').indexOf('wa-msg-') === 0;
 
             navigator.clipboard.writeText((value || '').trim()).then(function () {
                 var original = button.innerHTML;
-                button.textContent = 'Tersalin';
+                button.textContent = isWa ? 'Tempel di WA' : 'Tersalin';
                 setTimeout(function () {
                     button.innerHTML = original;
-                }, 1400);
+                }, 1600);
             });
         });
     });

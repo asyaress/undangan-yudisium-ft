@@ -68,7 +68,7 @@
           <a href="javascript:void(0)">
             <i class="ri-team-line"></i>
             <span>Tamu Undangan</span>
-            <span class="text-xs text-secondary-light ms-auto me-8">{{ number_format($sbStats['recipients']) }}</span>
+            <span class="text-xs text-secondary-light ms-auto" style="margin-inline-end: 22px">{{ number_format($sbStats['recipients']) }}</span>
           </a>
           <ul class="sidebar-submenu">
             @foreach ($sbGuestCategories as $cat)

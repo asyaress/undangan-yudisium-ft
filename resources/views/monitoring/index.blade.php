@@ -1,8 +1,8 @@
 @extends('layouts.dashboard')
 
-@section('title', $title)
-@section('breadcrumb_parent', 'Operasional')
-@section('breadcrumb_active', $title)
+@section('title', $type === 'mahasiswa' ? 'Rekap Mahasiswa' : 'Rekap Tamu')
+@section('breadcrumb_parent', 'Laporan')
+@section('breadcrumb_active', $type === 'mahasiswa' ? 'Rekap Mahasiswa' : 'Rekap Tamu')
 
 @php
     $isStudent = $type === 'mahasiswa';
@@ -15,9 +15,6 @@
 @section('page_actions')
     <a href="{{ route('monitoring.export', array_merge(['type' => $type], $query, ['format' => 'xls'])) }}" class="btn btn-success-600 btn-sm d-flex align-items-center gap-2"><i class="ri-file-excel-2-line"></i> Export Excel</a>
     <a href="{{ route('monitoring.export', array_merge(['type' => $type], $query, ['format' => 'pdf'])) }}" class="btn btn-danger-600 btn-sm d-flex align-items-center gap-2" target="_blank"><i class="ri-file-pdf-2-line"></i> Export PDF</a>
-    @if ($isStudent)
-        <a href="{{ route('admin.checkin.manual.index') }}" class="btn btn-primary-600 btn-sm d-flex align-items-center gap-2"><i class="ri-checkbox-circle-line"></i> Check-in Manual</a>
-    @endif
 @endsection
 
 @push('head')
@@ -549,131 +546,68 @@
 <div class="monitor-shell" id="monitorApp"
      data-live-url="{{ route('monitoring.live', array_merge(['type' => $type], $query)) }}"
      data-type="{{ $type }}">
-    <div class="card radius-12 bg-base">
-        <div class="card-body p-16 pb-0">
-            <ul class="nav nav-pills style-three px-0 border-bottom-0 monitor-tabs" role="tablist">
-                <li class="nav-item" role="presentation">
-                    <a class="nav-link px-24 monitor-tab {{ $isStudent ? 'active' : '' }}" href="{{ route('monitoring.mahasiswa', $query) }}"><i class="ri-graduation-cap-line"></i> Rekap Mahasiswa</a>
-                </li>
-                <li class="nav-item" role="presentation">
-                    <a class="nav-link px-24 border-end-0 monitor-tab {{ ! $isStudent ? 'active' : '' }}" href="{{ route('monitoring.private', $query) }}"><i class="ri-mail-open-line"></i> Rekap Tamu</a>
-                </li>
-            </ul>
-        </div>
-    </div>
-
-    <div class="row gy-4 monitor-stat-grid">
-        <div class="col-sm-6 col-xl">
-            <div class="card shadow-1 radius-8 gradient-bg-end-1 h-100 monitor-stat">
-                <div class="card-body p-20">
-                    <p class="fw-medium text-primary-light mb-8">Total Data</p>
-                    <h6 class="mb-0" data-stat="total">{{ number_format($summary['total']) }}</h6>
-                    <p class="text-sm text-secondary-light mt-8 mb-0">{{ $isStudent ? 'Mahasiswa yudisium' : 'Penerima private' }}</p>
-                </div>
-            </div>
-        </div>
-        <div class="col-sm-6 col-xl">
-            <div class="card shadow-1 radius-8 gradient-bg-end-2 h-100 monitor-stat">
-                <div class="card-body p-20">
-                    <p class="fw-medium text-primary-light mb-8">Konfirmasi Hadir</p>
-                    <h6 class="mb-0" data-stat="attending">{{ number_format($summary['attending']) }}</h6>
-                    <p class="text-sm text-secondary-light mt-8 mb-0" data-rate="responded">{{ $summary['responded_rate'] }}% sudah merespons</p>
-                </div>
-            </div>
-        </div>
-        <div class="col-sm-6 col-xl">
-            <div class="card shadow-1 radius-8 gradient-bg-end-3 h-100 monitor-stat">
-                <div class="card-body p-20">
-                    <p class="fw-medium text-primary-light mb-8">Berhalangan</p>
-                    <h6 class="mb-0" data-stat="declined">{{ number_format($summary['declined']) }}</h6>
-                    <p class="text-sm text-secondary-light mt-8 mb-0">Konfirmasi tidak hadir</p>
-                </div>
-            </div>
-        </div>
+    <div class="d-flex flex-wrap align-items-center gap-8">
+        <span class="bg-neutral-100 text-primary-light px-10 py-4 radius-8 text-sm"><strong data-stat="total">{{ number_format($summary['total']) }}</strong> total</span>
+        <span class="bg-success-50 text-success-600 px-10 py-4 radius-8 text-sm"><strong data-stat="attending">{{ number_format($summary['attending']) }}</strong> hadir · <span data-rate="responded">{{ $summary['responded_rate'] }}%</span></span>
+        <span class="bg-danger-50 text-danger-600 px-10 py-4 radius-8 text-sm"><strong data-stat="declined">{{ number_format($summary['declined']) }}</strong> berhalangan</span>
         @unless ($isStudent)
-            <div class="col-sm-6 col-xl">
-                <div class="card shadow-1 radius-8 gradient-bg-end-4 h-100 monitor-stat">
-                    <div class="card-body p-20">
-                        <p class="fw-medium text-primary-light mb-8">Diwakilkan</p>
-                        <h6 class="mb-0" data-stat="represented">{{ number_format($summary['represented']) }}</h6>
-                        <p class="text-sm text-secondary-light mt-8 mb-0">Hadir melalui perwakilan</p>
-                    </div>
-                </div>
-            </div>
+            <span class="bg-info-50 text-info-600 px-10 py-4 radius-8 text-sm"><strong data-stat="represented">{{ number_format($summary['represented']) }}</strong> diwakilkan</span>
+            <span class="bg-warning-100 text-warning-600 px-10 py-4 radius-8 text-sm"><strong data-stat="pending">{{ number_format($summary['pending']) }}</strong> belum</span>
+        @else
+            <span class="bg-primary-50 text-primary-600 px-10 py-4 radius-8 text-sm"><strong data-stat="checked_in">{{ number_format($summary['checked_in']) }}</strong> check-in · <span data-rate="checkin">{{ $summary['checkin_rate'] }}%</span></span>
         @endunless
-        <div class="col-sm-6 col-xl">
-            <div class="card shadow-1 radius-8 gradient-bg-end-5 h-100 monitor-stat">
-                <div class="card-body p-20">
-                    <p class="fw-medium text-primary-light mb-8">{{ $isStudent ? 'Sudah Check-in' : 'Belum Konfirmasi' }}</p>
-                    <h6 class="mb-0" data-stat="{{ $isStudent ? 'checked_in' : 'pending' }}">{{ number_format($isStudent ? $summary['checked_in'] : $summary['pending']) }}</h6>
-                    <p class="text-sm text-secondary-light mt-8 mb-0">{{ $isStudent ? $summary['checkin_rate'].'% sudah check-in' : 'Menunggu respons' }}</p>
+        <span class="live-indicator ms-auto" title="Status live" aria-label="Status live"><span class="live-dot"></span></span>
+    </div>
+
+    <div class="card shadow-1 radius-12 bg-base monitor-panel">
+        <div class="card-body p-16">
+            <form class="monitor-filter p-0" method="get" action="{{ $isStudent ? route('monitoring.mahasiswa') : route('monitoring.private') }}">
+                <input type="hidden" name="period_id" value="{{ $filters['period_id'] }}">
+                <div class="d-flex flex-wrap align-items-end gap-12">
+                    <div class="flex-grow-1" style="min-width:160px">
+                        <label class="text-sm fw-semibold text-primary-light d-inline-block mb-4">{{ $isStudent ? 'Program Studi' : 'Kategori' }}</label>
+                        <select class="form-control form-select form-select-sm" name="category">
+                            <option value="">{{ $isStudent ? 'Semua program studi' : 'Semua kategori' }}</option>
+                            @foreach ($categories as $category)
+                                <option value="{{ $category->slug }}" @selected($filters['category'] === $category->slug)>{{ $category->title }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div style="min-width:140px">
+                        <label class="text-sm fw-semibold text-primary-light d-inline-block mb-4">Status</label>
+                        <select class="form-control form-select form-select-sm" name="status">
+                            @foreach ($statusOptions as $value => $label)
+                                <option value="{{ $value }}" @selected($filters['status'] === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="flex-grow-1" style="min-width:180px">
+                        <label class="text-sm fw-semibold text-primary-light d-inline-block mb-4">Cari</label>
+                        <input class="form-control form-control-sm" name="q" value="{{ $filters['q'] }}" placeholder="{{ $isStudent ? 'NIM, nama, prodi' : 'Nama, kategori, catatan' }}">
+                    </div>
+                    <button class="btn btn-primary-600 btn-sm d-inline-flex align-items-center gap-1" type="submit">
+                        <i class="ri-search-line"></i> Terapkan
+                    </button>
                 </div>
-            </div>
+            </form>
         </div>
     </div>
 
     <div class="card shadow-1 radius-12 bg-base monitor-panel">
-        <div class="card-header border-bottom bg-base py-16 px-24 d-flex align-items-center justify-content-between monitor-panel-head">
-            <h6 class="text-lg fw-semibold mb-0">Filter {{ $title }}</h6>
-            <span class="live-indicator" title="Status live" aria-label="Status live"><span class="live-dot"></span></span>
-        </div>
-        <div class="card-body p-20">
-        <form class="monitor-filter" method="get" action="{{ $isStudent ? route('monitoring.mahasiswa') : route('monitoring.private') }}">
-            <div class="row gy-3">
-                <div class="col-md-3">
-                    <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Event Yudisium</label>
-                    <select class="form-control form-select" name="period_id">
-                        @foreach ($periods as $period)
-                            <option value="{{ $period->id }}" @selected((int) $filters['period_id'] === $period->id)>{{ $period->name }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">{{ $isStudent ? 'Program Studi' : 'Kategori' }}</label>
-                    <select class="form-control form-select" name="category">
-                        <option value="">{{ $isStudent ? 'Semua program studi' : 'Semua kategori' }}</option>
-                        @foreach ($categories as $category)
-                            <option value="{{ $category->slug }}" @selected($filters['category'] === $category->slug)>{{ $category->title }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Status</label>
-                    <select class="form-control form-select" name="status">
-                        @foreach ($statusOptions as $value => $label)
-                            <option value="{{ $value }}" @selected($filters['status'] === $value)>{{ $label }}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Cari</label>
-                    <input class="form-control" name="q" value="{{ $filters['q'] }}" placeholder="{{ $isStudent ? 'NIM, nama, prodi' : 'Nama, kategori, catatan' }}">
-                </div>
+        <div class="card-header border-bottom bg-base py-12 px-16 d-flex align-items-center justify-content-between monitor-panel-head">
+            <div class="d-flex align-items-center gap-12">
+                <h6 class="text-md fw-semibold mb-0">Data Live</h6>
+                <span class="text-sm text-secondary-light">
+                    <strong id="visibleCount">{{ number_format($resultRows->count()) }}</strong> baris
+                </span>
             </div>
-            <div class="status-pills mt-16">
-                @foreach ($statusOptions as $status => $label)
-                    <a class="status-pill {{ $filters['status'] === $status ? 'active' : '' }}" href="{{ ($isStudent ? route('monitoring.mahasiswa') : route('monitoring.private')).'?'.http_build_query(array_merge(request()->except('status'), ['status' => $status])) }}">{{ $label }}</a>
-                @endforeach
-                <button class="btn btn-primary-600 btn-sm ms-auto" type="submit"><i class="ri-search-line"></i> Terapkan</button>
+            <div class="d-flex align-items-center gap-12">
+                <span class="text-sm text-secondary-light" id="lastSync">Sinkronisasi awal</span>
+                <button class="sound-btn" type="button" id="soundToggle" title="Suara notifikasi" aria-label="Suara notifikasi"><i class="fa fa-volume-off"></i></button>
             </div>
-        </form>
         </div>
-    </div>
-
-    <div class="card shadow-1 radius-12 bg-base monitor-panel">
-        <div class="card-header border-bottom bg-base py-16 px-24 d-flex align-items-center justify-content-between monitor-panel-head">
-            <h6 class="text-lg fw-semibold mb-0">Data Live</h6>
-            <span class="text-sm text-secondary-light" id="lastSync">Sinkronisasi awal</span>
-        </div>
-        <div class="card-body p-20">
-        <div class="monitor-toolbar">
-            <div>
-                <strong id="visibleCount">{{ number_format($resultRows->count()) }}</strong>
-                <span class="text-secondary-light">baris tampil</span>
-            </div>
-            <button class="sound-btn" type="button" id="soundToggle" title="Suara notifikasi" aria-label="Suara notifikasi"><i class="fa fa-volume-off"></i></button>
-        </div>
-        <div class="monitor-list" id="monitorRows"></div>
+        <div class="card-body p-16">
+            <div class="monitor-list" id="monitorRows"></div>
         </div>
     </div>
 </div>
@@ -776,7 +710,9 @@
           if (node) node.textContent = numberFormat.format(value);
         });
         const respondedRate = document.querySelector("[data-rate='responded']");
-        if (respondedRate) respondedRate.textContent = `${summary.responded_rate}% sudah merespons`;
+        if (respondedRate) respondedRate.textContent = `${summary.responded_rate}%`;
+        const checkinRate = document.querySelector("[data-rate='checkin']");
+        if (checkinRate && summary.checkin_rate != null) checkinRate.textContent = `${summary.checkin_rate}%`;
       };
 
       const groupStudentRows = (items) => {

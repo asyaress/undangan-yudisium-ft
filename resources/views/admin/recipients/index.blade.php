@@ -1,18 +1,9 @@
-{{-- Daftar: edudash/student-list | Tab: edudash/student-details | Import: edudash/add-new-student | Modal: edudash/class-list --}}
+{{-- Daftar: edudash/student-list | Import: edudash/add-new-student | Modal: edudash/class-list --}}
 @extends('layouts.dashboard')
 
-@section('title', 'Tamu Undangan')
-@section('breadcrumb_parent', 'Data Undangan')
+@section('title', $category->title)
+@section('breadcrumb_parent', 'Tamu Undangan')
 @section('breadcrumb_active', $category->title)
-
-@section('page_actions')
-    <a class="btn btn-outline-primary-600 d-flex align-items-center gap-2" href="{{ request()->fullUrlWithQuery(['tab' => 'import']) }}">
-        <i class="ri-file-excel-2-line"></i> Import Excel
-    </a>
-    <a class="btn btn-primary-600 d-flex align-items-center gap-2" href="{{ route('admin.recipients.create', ['categorySlug' => $category->slug, 'period_id' => $periodId]) }}">
-        <i class="ri-user-add-line"></i> Tambah Tamu
-    </a>
-@endsection
 
 @php
     $tab = request('tab', 'list');
@@ -20,16 +11,9 @@
         $tab = 'list';
     }
 
-    $accessLabel = match (true) {
-        $category->usesPrivateAccess() => 'Link pribadi per tamu',
-        $category->usesNipAccess() => 'Masuk dengan NIP',
-        $category->usesNameAccess() => 'Masuk dengan nama',
-        default => 'Terbuka untuk umum',
-    };
-
     $statusFilters = array_filter([
         '' => ['Semua', $stats['total']],
-        'pending' => ['Belum', $stats['pending']],
+        'pending' => ['Belum menjawab', $stats['pending']],
         'attending' => ['Hadir', $stats['attending']],
         'declined' => ['Berhalangan', $stats['declined']],
         'represented' => $category->usesPrivateAccess() ? ['Diwakilkan', $stats['represented']] : null,
@@ -38,39 +22,23 @@
     $eventName = $selectedPeriod?->name ?? 'Yudisium Fakultas Teknik';
 @endphp
 
+@section('page_actions')
+    @if ($tab === 'import')
+        <a class="btn btn-outline-secondary d-flex align-items-center gap-2" href="{{ request()->fullUrlWithQuery(['tab' => 'list']) }}">
+            <i class="ri-arrow-left-line"></i> Kembali
+        </a>
+    @else
+        <a class="btn btn-outline-primary-600 d-flex align-items-center gap-2" href="{{ request()->fullUrlWithQuery(['tab' => 'import']) }}">
+            <i class="ri-file-excel-2-line"></i> Import Excel
+        </a>
+        <a class="btn btn-primary-600 d-flex align-items-center gap-2" href="{{ route('admin.recipients.create', ['categorySlug' => $category->slug, 'period_id' => $periodId]) }}">
+            <i class="ri-user-add-line"></i> Tambah Tamu
+        </a>
+    @endif
+@endsection
+
 @section('content')
 @include('layouts.partials.block-header')
-
-@include('admin.partials.period-context', [
-    'selectedId' => $periodId,
-])
-
-{{-- Satu kartu: kategori + tab Daftar/Import --}}
-<div class="card radius-12 bg-base mb-16">
-    <div class="card-body py-12 px-16">
-        <div class="d-flex flex-wrap align-items-center gap-2 overflow-x-auto pb-8 mb-8 border-bottom border-neutral-200" role="tablist" aria-label="Kategori tamu">
-            @foreach ($categoryTabs as $catTab)
-                <a href="{{ route('admin.recipients.index', ['categorySlug' => $catTab['slug']]) }}"
-                   class="btn btn-sm text-nowrap {{ $catTab['slug'] === $category->slug ? 'btn-primary-600' : 'btn-outline-secondary' }}">
-                    {{ $catTab['title'] }}
-                    <span class="ms-1 opacity-75">{{ $catTab['count'] }}</span>
-                </a>
-            @endforeach
-        </div>
-        <ul class="nav nav-pills style-three px-0 border-bottom-0" role="tablist">
-            <li class="nav-item" role="presentation">
-                <a href="{{ request()->fullUrlWithQuery(['tab' => 'list']) }}" class="nav-link px-16 py-8 {{ $tab === 'list' ? 'active' : '' }}">
-                    Daftar <span class="text-xs ms-1">({{ $stats['total'] }})</span>
-                </a>
-            </li>
-            <li class="nav-item" role="presentation">
-                <a href="{{ request()->fullUrlWithQuery(['tab' => 'import']) }}" class="nav-link px-16 py-8 border-end-0 {{ $tab === 'import' ? 'active' : '' }}">
-                    Import Excel
-                </a>
-            </li>
-        </ul>
-    </div>
-</div>
 
 @if ($tab === 'import')
     @if (session('import_errors'))
@@ -134,38 +102,39 @@
 @else
     <div class="card h-100 basic-data-table">
         <div class="card-body p-0 dataTable-wrapper">
-            {{-- Toolbar kompak: akses + filter status + cari + length --}}
-            <div class="d-flex align-items-center justify-content-between flex-wrap gap-12 px-16 py-10 border-bottom border-neutral-200">
-                <div class="d-flex flex-wrap align-items-center gap-8 flex-grow-1">
-                    <span class="text-sm text-secondary-light d-none d-md-inline">
-                        <i class="{{ $category->usesPrivateAccess() ? 'ri-key-2-line' : 'ri-links-line' }}"></i>
-                        {{ $accessLabel }}
-                    </span>
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-8 px-16 py-8 border-bottom border-neutral-200">
+                <div class="d-flex flex-wrap align-items-center gap-8">
+                    <textarea id="bulkRecipientLinks" class="d-none" readonly>{{ $bulkLinks }}</textarea>
+                    <button class="btn btn-outline-primary-600 btn-sm" type="button" data-copy="bulkRecipientLinks" @disabled($recipients->isEmpty())>
+                        <i class="ri-file-copy-line"></i> {{ $category->usesPrivateAccess() ? 'Salin semua link' : 'Salin link' }}
+                    </button>
                     @if ($category->usesPrivateAccess())
-                        <textarea id="bulkRecipientLinks" class="d-none" readonly>{{ $bulkLinks }}</textarea>
-                        <button class="btn btn-outline-primary-600 btn-sm" type="button" data-copy="bulkRecipientLinks" @disabled($recipients->isEmpty())>
-                            <i class="ri-file-copy-line"></i> Salin semua link
-                        </button>
-                    @else
-                        <div class="d-flex gap-2 align-items-center" style="max-width: 360px; min-width: 200px;">
-                            <input id="bulkRecipientLinks" class="form-control form-control-sm" value="{{ $bulkLinks }}" readonly>
-                            <button class="btn btn-primary-600 btn-sm flex-shrink-0" type="button" data-copy="bulkRecipientLinks">Salin</button>
-                        </div>
-                    @endif
-                    <span class="vr d-none d-lg-inline mx-4"></span>
-                    @foreach ($statusFilters as $value => [$label, $count])
-                        <a href="{{ request()->fullUrlWithQuery(['rsvp' => $value ?: null, 'tab' => 'list', 'q' => null]) }}"
-                           class="btn btn-sm py-4 px-10 {{ $rsvpFilter === (string) $value ? 'btn-primary-600' : 'btn-outline-secondary' }}">
-                            {{ $label }} {{ $count }}
+                        <a class="btn btn-outline-success-600 btn-sm" href="https://web.whatsapp.com/" target="wa_web_admin" rel="noopener" title="Buka satu tab WhatsApp Web">
+                            <i class="ri-whatsapp-line"></i> Buka WA Web
                         </a>
-                    @endforeach
+                    @endif
+
+                    <select class="form-select form-select-sm w-auto" aria-label="Filter status" onchange="window.location.href=this.value">
+                        @foreach ($statusFilters as $value => [$label, $count])
+                            <option value="{{ request()->fullUrlWithQuery(['rsvp' => $value ?: null, 'tab' => 'list', 'q' => null]) }}" @selected($rsvpFilter === (string) $value)>
+                                {{ $label }} ({{ $count }})
+                            </option>
+                        @endforeach
+                    </select>
+
+                    <div class="d-none align-items-center gap-8" data-bulk-actions>
+                        <span class="text-sm text-secondary-light"><span data-selected-count>0</span> dipilih</span>
+                        <button class="btn btn-outline-danger-600 btn-sm" type="button" data-bulk-delete data-bs-toggle="modal" data-bs-target="#recipientBulkDeleteModal">
+                            <i class="ri-delete-bin-6-line"></i> Hapus
+                        </button>
+                    </div>
                 </div>
-                <div class="d-flex align-items-center gap-12 flex-wrap">
+                <div class="d-flex align-items-center gap-8 flex-wrap">
                     <div class="navbar-search dt-search m-0">
                         <input type="text" class="dt-input bg-transparent radius-4" placeholder="Cari nama / jabatan..." aria-label="Cari di tabel">
                         <iconify-icon icon="ion:search-outline" class="icon"></iconify-icon>
                     </div>
-                    <div class="d-flex align-items-center gap-8 text-secondary-light text-sm">
+                    <div class="d-flex align-items-center gap-6 text-secondary-light text-sm">
                         <span class="d-none d-sm-inline">Tampil</span>
                         <div class="dt-length">
                             <select class="dt-input form-select form-select-sm w-auto" aria-label="Jumlah baris">
@@ -195,12 +164,6 @@
                     'ctaLabel' => 'Tambah Tamu',
                 ])
             @else
-                <div class="d-flex align-items-center justify-content-between px-16 py-8 border-bottom border-neutral-200">
-                    <span class="text-sm text-secondary-light"><span data-selected-count>0</span> dipilih</span>
-                    <button class="btn btn-outline-danger-600 btn-sm" type="button" data-bulk-delete disabled data-bs-toggle="modal" data-bs-target="#recipientBulkDeleteModal">
-                        <i class="ri-delete-bin-6-line"></i> Hapus dari kategori
-                    </button>
-                </div>
                 <div class="p-0 table-responsive">
                     <table class="table bordered-table mb-0 data-table" id="recipientsTable">
                         <thead>
@@ -225,11 +188,15 @@
                                     $linkId = 'link-recipient-'.$recipient->id;
                                     $inviteUrl = $recipient->invitationUrl();
                                     $positionLabel = $recipient->positionFor($category) ?: '-';
+                                    $listedPositions = $recipient->listedPositions();
+                                    $showInvitationName = $recipient->invitation_name !== $recipient->name
+                                        && ! in_array($recipient->invitation_name, $listedPositions !== [] ? $listedPositions : [$positionLabel], true);
                                     $waNumber = preg_replace('/\D/', '', (string) $recipient->phone);
                                     if (str_starts_with($waNumber, '0')) {
                                         $waNumber = '62'.substr($waNumber, 1);
                                     }
                                     $waText = 'Yth. '.$recipient->invitation_name.",\n\nDengan hormat, kami mengundang Bapak/Ibu pada acara ".$eventName.".\nUndangan dan konfirmasi kehadiran: ".$inviteUrl."\n\nTerima kasih.";
+                                    $waMsgId = 'wa-msg-'.$recipient->id;
                                     $editUrl = route('admin.recipients.edit', ['categorySlug' => $category->slug, 'recipient' => $recipient, 'period_id' => $periodId]);
                                 @endphp
                                 <tr>
@@ -240,19 +207,20 @@
                                     </td>
                                     <td>
                                         <a href="{{ $editUrl }}" class="text-md fw-medium text-primary-light hover-text-primary d-block">{{ $recipient->name }}</a>
-                                        @if ($recipient->invitation_name !== $recipient->name)
+                                        @if ($showInvitationName)
                                             <div class="text-sm text-secondary-light">{{ $recipient->invitation_name }}</div>
                                         @endif
                                         @if ($recipient->context_note)
                                             <div class="text-sm text-secondary-light"><i class="ri-sticky-note-line"></i> {{ $recipient->context_note }}</div>
                                         @endif
                                         <span id="{{ $linkId }}" class="d-none">{{ $inviteUrl }}</span>
+                                        <textarea id="{{ $waMsgId }}" class="d-none" readonly>{{ $waText }}</textarea>
                                     </td>
                                     @if ($category->usesNipAccess())
                                         <td>{{ $recipient->identifier ?: '-' }}</td>
                                     @endif
                                     <td>
-                                        @forelse ($recipient->listedPositions() as $position)
+                                        @forelse ($listedPositions as $position)
                                             <div>{{ $position }}</div>
                                         @empty
                                             <div>{{ $positionLabel }}</div>
@@ -274,9 +242,15 @@
                                             <button class="btn btn-sm btn-outline-primary-600" type="button" data-copy="{{ $linkId }}" title="Salin link pribadi">
                                                 <i class="ri-file-copy-line"></i>
                                             </button>
-                                            <a class="btn btn-sm btn-outline-success-600" href="https://wa.me/{{ $waNumber }}?text={{ rawurlencode($waText) }}" target="_blank" rel="noopener" title="Kirim lewat WhatsApp">
-                                                <i class="ri-whatsapp-line"></i>
-                                            </a>
+                                            @if ($waNumber !== '')
+                                                <a class="btn btn-sm btn-outline-success-600" href="https://wa.me/{{ $waNumber }}?text={{ rawurlencode($waText) }}" target="wa_web_admin" rel="noopener" title="Chat WhatsApp (tab yang sama)">
+                                                    <i class="ri-whatsapp-line"></i>
+                                                </a>
+                                            @else
+                                                <button class="btn btn-sm btn-outline-success-600" type="button" data-copy="{{ $waMsgId }}" title="Salin pesan undangan — tempel di WA Web">
+                                                    <i class="ri-whatsapp-line"></i>
+                                                </button>
+                                            @endif
                                         @endif
                                         <div class="dropdown d-inline-block">
                                             <button type="button" class="text-primary-light text-xl" data-bs-toggle="dropdown" aria-label="Aksi lain">
@@ -401,11 +375,14 @@
 
         (function () {
             var counter = document.querySelector('[data-selected-count]');
-            var bulkButton = document.querySelector('[data-bulk-delete]');
+            var bulkActions = document.querySelector('[data-bulk-actions]');
             var refresh = function () {
                 var count = document.querySelectorAll('[data-check-item="recipient"]:checked').length;
                 if (counter) counter.textContent = count;
-                if (bulkButton) bulkButton.disabled = count === 0;
+                if (bulkActions) {
+                    bulkActions.classList.toggle('d-none', count === 0);
+                    bulkActions.classList.toggle('d-flex', count > 0);
+                }
             };
             document.addEventListener('change', function (event) {
                 var target = event.target;

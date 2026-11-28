@@ -117,7 +117,7 @@ class AdminShellPagesTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.participants.index'))
             ->assertOk()
-            ->assertSee('Data untuk <strong>Yudisium Aktif</strong>', false);
+            ->assertSee('Yudisium Aktif');
 
         $this->actingAs($admin)
             ->post(route('admin.event-context'), [
@@ -129,7 +129,7 @@ class AdminShellPagesTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.participants.index'))
             ->assertOk()
-            ->assertSee('Data untuk <strong>Yudisium Arsip</strong>', false);
+            ->assertSee('Yudisium Arsip');
 
         $this->actingAs($admin)
             ->get(route('admin.dashboard'))

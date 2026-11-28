@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Simulasi Mahasiswa · Phone Mockup</title>
+  <style>
+    :root {
+      --bg0: #071018;
+      --bg1: #122033;
+      --accent: #ea580c;
+      --teal: #0f766e;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; height: 100%; overflow: hidden;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background:
+        radial-gradient(1200px 700px at 18% 12%, rgba(234,88,12,.16), transparent 55%),
+        radial-gradient(900px 600px at 82% 80%, rgba(15,118,110,.2), transparent 50%),
+        linear-gradient(160deg, var(--bg0), var(--bg1));
+      color: #fff;
+    }
+    .stage {
+      position: relative;
+      width: 1280px; height: 720px;
+      display: grid;
+      place-items: center;
+    }
+    .stage.is-dual {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 44px;
+      padding: 48px 36px 0;
+    }
+    .steps {
+      position: absolute;
+      top: 18px; left: 50%;
+      transform: translateX(-50%);
+      display: flex; gap: 8px;
+      z-index: 45;
+      background: rgba(8,15,20,.72);
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 999px;
+      padding: 8px 12px;
+      backdrop-filter: blur(10px);
+    }
+    .steps span {
+      font: 700 11px/1 Segoe UI, sans-serif;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      padding: 7px 10px;
+      border-radius: 999px;
+      color: rgba(255,255,255,.45);
+      transition: .45s cubic-bezier(.16,1,.3,1);
+      white-space: nowrap;
+    }
+    .steps span.on {
+      color: #fff;
+      background: linear-gradient(135deg, #ea580c, #c2410c);
+      box-shadow: 0 8px 20px rgba(234,88,12,.35);
+    }
+    .steps span.done {
+      color: #a7f3d0;
+      background: rgba(15,118,110,.35);
+    }
+    .phone {
+      position: relative;
+      width: 340px;
+      height: 700px;
+      border-radius: 46px;
+      background: linear-gradient(160deg, #1a1f27, #05070a 40%, #14181f);
+      box-shadow:
+        0 40px 80px rgba(0,0,0,.55),
+        inset 0 0 0 2px rgba(255,255,255,.08),
+        inset 0 0 0 8px #0a0d12;
+      padding: 12px;
+      flex: 0 0 auto;
+      transition: transform .85s cubic-bezier(.16,1,.3,1), opacity .65s ease;
+      will-change: transform, opacity;
+    }
+    .phone::before {
+      content: "";
+      position: absolute;
+      top: 18px; left: 50%;
+      transform: translateX(-50%);
+      width: 108px; height: 28px;
+      background: #05070a;
+      border-radius: 20px;
+      z-index: 5;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.04);
+    }
+    .phone::after {
+      content: "";
+      position: absolute;
+      right: -2px; top: 120px;
+      width: 3px; height: 56px;
+      border-radius: 2px;
+      background: #2a323c;
+    }
+    .phone .side-btn {
+      position: absolute; left: -2px; width: 3px; border-radius: 2px; background: #2a323c;
+    }
+    .phone .side-btn.mute { top: 110px; height: 28px; }
+    .phone .side-btn.vol-up { top: 160px; height: 46px; }
+    .phone .side-btn.vol-down { top: 216px; height: 46px; }
+    .phone .screen {
+      position: relative;
+      width: 100%; height: 100%;
+      border-radius: 36px;
+      overflow: hidden;
+      background: #fff;
+      isolation: isolate;
+    }
+    .phone .screen iframe {
+      width: 390px;
+      height: 844px;
+      border: 0;
+      transform-origin: top left;
+      transform: scale(calc(316 / 390));
+      background: #fff;
+      transition: opacity .45s ease;
+    }
+    .phone .screen iframe.is-dim { opacity: .2; }
+    .phone.officer .screen {
+      background: linear-gradient(180deg, #0f766e, #134e4a);
+      color: #fff;
+    }
+    .phone.officer {
+      display: none;
+      opacity: 0;
+      transform: translateX(48px) scale(.93);
+    }
+    .stage.is-dual .phone.officer { display: block; }
+    .stage.is-dual .phone.officer.is-in {
+      opacity: 1;
+      transform: none;
+    }
+    .stage.is-dual .phone.student {
+      transform: scale(.93) translateX(-10px);
+    }
+    .badge {
+      position: absolute;
+      top: -18px; left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15,23,42,.9);
+      border: 1px solid rgba(255,255,255,.12);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font: 700 12px/1 Segoe UI, sans-serif;
+      letter-spacing: .04em;
+      white-space: nowrap;
+      z-index: 6;
+    }
+    .badge.student { color: #fdba74; }
+    .badge.officer { color: #5eead4; }
+    .caption {
+      position: absolute;
+      left: 36px; bottom: 24px;
+      max-width: 680px;
+      background: rgba(8,15,20,.95);
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 18px;
+      padding: 16px 18px 16px 18px;
+      box-shadow: 0 18px 40px rgba(0,0,0,.42);
+      z-index: 40;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity .4s ease, transform .5s cubic-bezier(.16,1,.3,1);
+    }
+    .caption.show {
+      opacity: 1;
+      transform: none;
+    }
+    .caption .kicker {
+      font-size: 12px; letter-spacing: .1em; text-transform: uppercase;
+      opacity: .7; margin-bottom: 6px; font-weight: 700;
+      color: #fdba74;
+    }
+    .caption .title { font: 750 22px/1.3 Segoe UI, sans-serif; }
+    .caption .detail { margin-top: 6px; font: 500 15px/1.5 Segoe UI, sans-serif; opacity: .9; }
+    .bridge {
+      width: 70px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      height: 140px;
+    }
+    .stage.is-dual .bridge { display: flex; }
+    .bridge .beam {
+      position: absolute;
+      left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, #5eead4, transparent);
+      opacity: 0;
+    }
+    .bridge.is-active .beam {
+      opacity: 1;
+      animation: beamPulse 1.2s ease-in-out infinite;
+    }
+    .bridge .packet {
+      position: absolute;
+      width: 10px; height: 10px;
+      border-radius: 999px;
+      background: #5eead4;
+      box-shadow: 0 0 16px #5eead4;
+      opacity: 0;
+    }
+    .bridge.is-active .packet {
+      opacity: 1;
+      animation: packetFly 1.2s ease-in-out infinite;
+    }
+    .scan-ui {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 48px 16px 18px;
+      gap: 10px;
+    }
+    .scan-ui .cam {
+      flex: 1;
+      border-radius: 18px;
+      border: 2px dashed rgba(255,255,255,.4);
+      position: relative;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      background: rgba(0,0,0,.22);
+    }
+    .scan-ui .cam .bracket {
+      position: absolute; inset: 16%;
+      border: 2px solid rgba(94,234,212,.85);
+      border-radius: 10px;
+      opacity: .45;
+      transition: .4s ease;
+    }
+    .scan-ui .cam.is-locking .bracket {
+      opacity: 1;
+      box-shadow: 0 0 0 1px rgba(94,234,212,.35), 0 0 24px rgba(94,234,212,.35);
+    }
+    .scan-ui .scanline {
+      position: absolute; left: 14%; right: 14%; height: 3px;
+      background: #5eead4; box-shadow: 0 0 14px #5eead4;
+      animation: scanY 1.6s linear infinite;
+      opacity: 0;
+    }
+    .scan-ui .cam.is-scanning .scanline { opacity: 1; }
+    .scan-ui .cam-qr {
+      width: 122px; height: 122px; border-radius: 12px;
+      background: #fff; padding: 8px; opacity: 0; transform: scale(.72);
+      transition: opacity .45s ease, transform .6s cubic-bezier(.16,1,.3,1);
+      box-shadow: 0 10px 30px rgba(0,0,0,.28);
+      z-index: 2;
+    }
+    .scan-ui .cam-qr.show { opacity: 1; transform: scale(1); }
+    .scan-ui .cam-qr img { width: 100%; height: 100%; display: block; object-fit: contain; }
+    .scan-ui .parse {
+      background: rgba(0,0,0,.3);
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font: 600 11px/1.45 ui-monospace, Consolas, monospace;
+      color: #a7f3d0;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: .45s ease;
+    }
+    .scan-ui .parse.show { opacity: 1; transform: none; }
+    .scan-ui .parse .label {
+      display: block; font-size: 10px; letter-spacing: .08em;
+      text-transform: uppercase; opacity: .7; margin-bottom: 6px; color: #fff;
+      font-family: Segoe UI, sans-serif;
+    }
+    .scan-ui .parse .meta {
+      margin-top: 8px;
+      display: grid;
+      gap: 4px;
+      font: 600 11px/1.35 Segoe UI, sans-serif;
+      color: rgba(255,255,255,.88);
+    }
+    .scan-ui .parse .meta b { color: #5eead4; font-weight: 700; }
+    .scan-ui .ok {
+      background: #ecfdf5; color: #047857; border-radius: 14px;
+      padding: 12px; font-weight: 800; text-align: center;
+      opacity: 0; transform: translateY(8px) scale(.96);
+      transition: .5s cubic-bezier(.16,1,.3,1);
+    }
+    .scan-ui .ok.show { opacity: 1; transform: none; }
+    #flyQr {
+      position: absolute;
+      z-index: 50;
+      width: 128px; height: 128px;
+      border-radius: 18px;
+      background: #fff;
+      padding: 10px;
+      box-shadow: 0 24px 50px rgba(0,0,0,.45), 0 0 0 3px rgba(94,234,212,.45);
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(.85);
+      will-change: left, top, transform, opacity;
+    }
+    #flyQr img { width: 100%; height: 100%; display: block; object-fit: contain; }
+    #flyQr.is-flying {
+      opacity: 1;
+      transition:
+        left 1.45s cubic-bezier(.22,.68,0,1),
+        top 1.45s cubic-bezier(.22,.68,0,1),
+        transform 1.45s cubic-bezier(.22,.68,0,1),
+        opacity .28s ease;
+    }
+    #flyQr.is-absorb {
+      opacity: 0;
+      transform: scale(.3);
+      transition: opacity .4s ease, transform .4s ease;
+    }
+    .end-card {
+      position: absolute; inset: 0; z-index: 60;
+      display: none; place-items: center;
+      background: radial-gradient(circle at 50% 40%, #0f766e 0%, #071018 72%);
+    }
+    .end-card.show { display: grid; animation: iris .65s ease both; }
+    .end-card .inner { text-align: center; max-width: 620px; animation: blurIn .6s .12s both; }
+    .end-card .mark {
+      width: 88px; height: 88px; margin: 0 auto 16px; border-radius: 999px;
+      display: grid; place-items: center; font-size: 42px; font-weight: 800;
+      background: #ecfdf5; color: #047857;
+      box-shadow: 0 0 0 12px rgba(16,185,129,.18);
+    }
+    .end-card h1 { margin: 0 0 8px; font-size: 42px; }
+    .end-card p { margin: 0; opacity: .92; font-weight: 600; font-size: 18px; }
+    .end-card .sub {
+      margin-top: 10px; opacity: .75; font-size: 14px; font-weight: 500;
+    }
+    .chips { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .chips span {
+      background: rgba(255,255,255,.12); padding: 8px 12px; border-radius: 999px;
+      font-size: 12px; font-weight: 700;
+    }
+    @keyframes blurIn {
+      from { opacity: 0; transform: translateY(14px); filter: blur(12px); }
+      to { opacity: 1; transform: none; filter: none; }
+    }
+    @keyframes scanY { from { top: 14%; } to { top: 78%; } }
+    @keyframes beamPulse {
+      0%, 100% { opacity: .3; transform: scaleX(.65); }
+      50% { opacity: 1; transform: scaleX(1); }
+    }
+    @keyframes packetFly {
+      0% { left: 0; opacity: 0; }
+      20% { opacity: 1; }
+      80% { opacity: 1; }
+      100% { left: calc(100% - 10px); opacity: 0; }
+    }
+    @keyframes iris {
+      from { clip-path: circle(0% at 50% 50%); }
+      to { clip-path: circle(80% at 50% 50%); }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage" id="stage">
+    <div class="steps" id="steps">
+      <span data-step="1">1 Undangan</span>
+      <span data-step="2">2 NIM</span>
+      <span data-step="3">3 TTD</span>
+      <span data-step="4">4 Simpan QR</span>
+      <span data-step="5">5 Scan</span>
+      <span data-step="6">6 Hadir</span>
+    </div>
+
+    <div class="phone student" id="phoneStudent">
+      <span class="badge student">HP Mahasiswa</span>
+      <span class="side-btn mute"></span>
+      <span class="side-btn vol-up"></span>
+      <span class="side-btn vol-down"></span>
+      <div class="screen">
+        <iframe id="appFrame" title="Undangan mahasiswa" src="about:blank"></iframe>
+      </div>
+    </div>
+
+    <div class="bridge" id="bridge">
+      <div class="beam"></div>
+      <div class="packet"></div>
+    </div>
+
+    <div class="phone officer" id="phoneOfficer">
+      <span class="badge officer">HP Petugas · Scanner</span>
+      <span class="side-btn mute"></span>
+      <span class="side-btn vol-up"></span>
+      <span class="side-btn vol-down"></span>
+      <div class="screen">
+        <div class="scan-ui">
+          <div style="font-size:12px;opacity:.85">Mobile Apps · Scanner QR</div>
+          <strong style="font-size:20px">Scan barcode mahasiswa</strong>
+          <div class="cam" id="scanCam">
+            <div class="bracket"></div>
+            <div class="scanline"></div>
+            <div class="cam-qr" id="camQr"><img alt="QR" id="camQrImg"></div>
+            <div style="font-size:13px;opacity:.92;z-index:1" id="camHint">Siap memindai…</div>
+          </div>
+          <div class="parse" id="parseBox">
+            <span class="label">Parsing payload QR</span>
+            <div id="parseText"></div>
+            <div class="meta" id="parseMeta"></div>
+          </div>
+          <div class="ok" id="scanOk">✓ Terhitung hadir · check-in berhasil</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="flyQr"><img alt="QR transfer" id="flyQrImg"></div>
+
+    <div class="caption" id="caption">
+      <div class="kicker">Simulasi Mahasiswa · Alur Hari-H</div>
+      <div class="title" id="capTitle">Siap</div>
+      <div class="detail" id="capDetail"></div>
+    </div>
+
+    <div class="end-card" id="endCard">
+      <div class="inner">
+        <div class="mark">✓</div>
+        <h1>Terhitung hadir</h1>
+        <p id="endName">Check-in berhasil</p>
+        <div class="sub">Mahasiswa sudah RSVP + barcode tersimpan + dipindai petugas</div>
+        <div class="chips">
+          <span>NIM</span><span>TTD</span><span>Simpan barcode</span><span>Scan petugas</span><span>Hadir</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const target = params.get('url') || '/';
+    document.getElementById('appFrame').src = target;
+
+    function wait(ms) {
+      return new Promise((r) => setTimeout(r, ms));
+    }
+
+    async function typeText(el, text, cps = 22) {
+      el.textContent = '';
+      for (let i = 0; i < text.length; i++) {
+        el.textContent += text[i];
+        await wait(1000 / cps);
+      }
+    }
+
+    window.simStage = {
+      setStep(n) {
+        document.querySelectorAll('#steps span').forEach((el) => {
+          const s = Number(el.dataset.step);
+          el.classList.toggle('on', s === n);
+          el.classList.toggle('done', s < n);
+        });
+      },
+      setCaption(title, detail = '', step = null) {
+        if (step != null) this.setStep(step);
+        const box = document.getElementById('caption');
+        box.classList.remove('show');
+        document.getElementById('capTitle').textContent = title;
+        document.getElementById('capDetail').textContent = detail || '';
+        box.style.display = 'block';
+        requestAnimationFrame(() => box.classList.add('show'));
+      },
+      hideCaption() {
+        const box = document.getElementById('caption');
+        box.classList.remove('show');
+      },
+      async dimFrame(on) {
+        document.getElementById('appFrame').classList.toggle('is-dim', !!on);
+        await wait(on ? 280 : 180);
+      },
+      async showOfficer() {
+        const stage = document.getElementById('stage');
+        const officer = document.getElementById('phoneOfficer');
+        stage.classList.add('is-dual');
+        await wait(60);
+        officer.classList.add('is-in');
+        await wait(1000);
+      },
+      async transferAndParse(qrDataUrl, payload, meta = {}) {
+        const student = document.getElementById('phoneStudent');
+        const officer = document.getElementById('phoneOfficer');
+        const fly = document.getElementById('flyQr');
+        const flyImg = document.getElementById('flyQrImg');
+        const cam = document.getElementById('scanCam');
+        const camQr = document.getElementById('camQr');
+        const camQrImg = document.getElementById('camQrImg');
+        const camHint = document.getElementById('camHint');
+        const parseBox = document.getElementById('parseBox');
+        const parseText = document.getElementById('parseText');
+        const parseMeta = document.getElementById('parseMeta');
+        const bridge = document.getElementById('bridge');
+        const ok = document.getElementById('scanOk');
+
+        fly.style.display = 'block';
+        flyImg.src = qrDataUrl;
+        camQrImg.src = qrDataUrl;
+
+        const s = student.getBoundingClientRect();
+        const o = officer.getBoundingClientRect();
+        const startX = s.left + s.width * 0.52 - 64;
+        const startY = s.top + s.height * 0.4 - 64;
+        const endX = o.left + o.width * 0.5 - 64;
+        const endY = o.top + o.height * 0.4 - 64;
+
+        fly.style.left = `${startX}px`;
+        fly.style.top = `${startY}px`;
+        fly.style.opacity = '0';
+        fly.style.transform = 'scale(.82) rotate(-5deg)';
+        fly.classList.remove('is-flying', 'is-absorb');
+        void fly.offsetWidth;
+
+        fly.classList.add('is-flying');
+        fly.style.opacity = '1';
+        fly.style.transform = 'scale(1.05) rotate(0deg)';
+        bridge.classList.add('is-active');
+        camHint.textContent = 'Menunggu barcode…';
+        await wait(280);
+        fly.style.left = `${endX}px`;
+        fly.style.top = `${endY}px`;
+        fly.style.transform = 'scale(.7) rotate(4deg)';
+        camHint.textContent = 'Menerima barcode…';
+        await wait(1500);
+
+        fly.classList.add('is-absorb');
+        cam.classList.add('is-locking', 'is-scanning');
+        camQr.classList.add('show');
+        camHint.style.opacity = '0';
+        await wait(500);
+        fly.style.display = 'none';
+
+        parseBox.classList.add('show');
+        await typeText(parseText, payload || 'YFT|…|…|…', 18);
+        parseMeta.innerHTML = [
+          `<div><b>Event ID</b> · ${meta.period_id ?? '-'}</div>`,
+          `<div><b>Peserta</b> · ${meta.name ?? '-'} (${meta.nim ?? '-'})</div>`,
+          `<div><b>Hasil</b> · payload valid, lanjut check-in</div>`,
+        ].join('');
+        await wait(1200);
+
+        camHint.style.opacity = '1';
+        camHint.textContent = 'Valid · check-in';
+        ok.classList.add('show');
+        bridge.classList.remove('is-active');
+        await wait(1800);
+      },
+      showEnd(name) {
+        this.setStep(6);
+        document.getElementById('endName').textContent = `${name} · check-in berhasil`;
+        this.hideCaption();
+        document.getElementById('endCard').classList.add('show');
+      },
+    };
+  </script>
+</body>
+</html>

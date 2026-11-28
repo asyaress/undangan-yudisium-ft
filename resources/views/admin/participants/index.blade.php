@@ -15,12 +15,18 @@
 
 @section('page_actions')
     @if ($period)
-        <a href="{{ request()->fullUrlWithQuery(['tab' => 'import']) }}" class="btn btn-outline-primary-600 d-flex align-items-center gap-2">
-            <i class="ri-file-excel-2-line"></i> Import Excel
-        </a>
-        <a href="{{ request()->fullUrlWithQuery(['tab' => 'add']) }}" class="btn btn-primary-600 d-flex align-items-center gap-2">
-            <i class="ri-user-add-line"></i> Tambah Mahasiswa
-        </a>
+        @if ($tab === 'list')
+            <a href="{{ request()->fullUrlWithQuery(['tab' => 'import']) }}" class="btn btn-outline-primary-600 d-flex align-items-center gap-2">
+                <i class="ri-file-excel-2-line"></i> Import Excel
+            </a>
+            <a href="{{ request()->fullUrlWithQuery(['tab' => 'add']) }}" class="btn btn-primary-600 d-flex align-items-center gap-2">
+                <i class="ri-user-add-line"></i> Tambah Mahasiswa
+            </a>
+        @else
+            <a href="{{ request()->fullUrlWithQuery(['tab' => 'list']) }}" class="btn btn-outline-secondary d-flex align-items-center gap-2">
+                <i class="ri-arrow-left-line"></i> Kembali
+            </a>
+        @endif
     @endif
 @endsection
 
@@ -40,40 +46,6 @@
         </div>
     </div>
 @else
-@include('admin.partials.period-context', [
-    'selectedId' => $period->id,
-    'previewUrl' => $studentInvitationUrl,
-])
-
-<div class="d-flex flex-wrap align-items-center gap-2 mb-16">
-    <span class="bg-neutral-100 text-primary-light px-12 py-6 radius-8 text-sm"><strong>{{ number_format($stats['total']) }}</strong> yudisiawan</span>
-    <span class="bg-success-50 text-success-600 px-12 py-6 radius-8 text-sm"><strong>{{ number_format($stats['attending']) }}</strong> hadir ({{ $rsvpRate }}%)</span>
-    <span class="bg-primary-50 text-primary-600 px-12 py-6 radius-8 text-sm"><strong>{{ number_format($stats['checked_in']) }}</strong> check-in ({{ $checkinRate }}%)</span>
-    <span class="text-sm text-secondary-light">{{ $participantSections->count() }} prodi</span>
-</div>
-
-<div class="card radius-12 bg-base mb-16">
-    <div class="card-body py-8 px-16">
-        <ul class="nav nav-pills style-three px-0 border-bottom-0" role="tablist">
-            <li class="nav-item" role="presentation">
-                <a href="{{ request()->fullUrlWithQuery(['tab' => 'list']) }}" class="nav-link px-16 py-8 {{ $tab === 'list' ? 'active' : '' }}">
-                    Daftar ({{ $stats['total'] }})
-                </a>
-            </li>
-            <li class="nav-item" role="presentation">
-                <a href="{{ request()->fullUrlWithQuery(['tab' => 'add']) }}" class="nav-link px-16 py-8 {{ $tab === 'add' ? 'active' : '' }}">
-                    Tambah
-                </a>
-            </li>
-            <li class="nav-item" role="presentation">
-                <a href="{{ request()->fullUrlWithQuery(['tab' => 'import']) }}" class="nav-link px-16 py-8 border-end-0 {{ $tab === 'import' ? 'active' : '' }}">
-                    Import Excel
-                </a>
-            </li>
-        </ul>
-    </div>
-</div>
-
 @if ($tab === 'add')
     <div class="shadow-1 radius-12 bg-base h-100 overflow-hidden">
         <div class="card-header border-bottom bg-base py-16 px-24 d-flex align-items-center justify-content-between">
@@ -238,25 +210,33 @@
 @else
     <div class="card h-100 basic-data-table">
         <div class="card-body p-0 dataTable-wrapper">
-            <div class="d-flex align-items-center justify-content-between flex-wrap gap-12 px-16 py-10 border-bottom border-neutral-200">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-8 px-16 py-8 border-bottom border-neutral-200">
                 <div class="d-flex flex-wrap align-items-center gap-8 flex-grow-1">
+                    <span class="bg-neutral-100 text-primary-light px-10 py-4 radius-8 text-sm"><strong>{{ number_format($stats['total']) }}</strong> · {{ $rsvpRate }}% hadir · {{ $checkinRate }}% check-in</span>
                     @if ($studentInvitationUrl)
-                        <input id="studentInvitationUrl" class="form-control form-control-sm" style="max-width:280px" type="text" value="{{ $studentInvitationUrl }}" readonly>
-                        <button class="btn btn-primary-600 btn-sm" type="button" data-copy="studentInvitationUrl">Salin link</button>
+                        <textarea id="studentInvitationUrl" class="d-none" readonly>{{ $studentInvitationUrl }}</textarea>
+                        <button class="btn btn-outline-primary-600 btn-sm" type="button" data-copy="studentInvitationUrl">
+                            <i class="ri-file-copy-line"></i> Salin link
+                        </button>
+                        <a class="btn btn-outline-success-600 btn-sm" href="https://web.whatsapp.com/" target="wa_web_admin" rel="noopener" title="Buka satu tab WhatsApp Web">
+                            <i class="ri-whatsapp-line"></i> Buka WA Web
+                        </a>
                     @else
                         <span class="bg-warning-100 text-warning-600 px-10 py-4 radius-4 text-sm">Link NIM belum siap</span>
                     @endif
-                    <span class="text-sm text-secondary-light ms-auto"><span data-selected-count>0</span> dipilih</span>
-                    <button class="btn btn-outline-danger-600 btn-sm" type="button" data-confirm-delete data-bulk-delete disabled data-bs-toggle="modal" data-bs-target="#participantBulkDeleteModal">
-                        <i class="ri-delete-bin-6-line"></i> Hapus
-                    </button>
+                    <div class="d-none align-items-center gap-8" data-bulk-actions>
+                        <span class="text-sm text-secondary-light"><span data-selected-count>0</span> dipilih</span>
+                        <button class="btn btn-outline-danger-600 btn-sm" type="button" data-confirm-delete data-bulk-delete data-bs-toggle="modal" data-bs-target="#participantBulkDeleteModal">
+                            <i class="ri-delete-bin-6-line"></i> Hapus
+                        </button>
+                    </div>
                 </div>
-                <div class="d-flex align-items-center gap-12">
+                <div class="d-flex align-items-center gap-8">
                     <div class="navbar-search dt-search m-0">
                         <input type="text" class="dt-input bg-transparent radius-4" placeholder="Cari NIM / nama / prodi" aria-label="Cari mahasiswa" value="{{ $search }}">
                         <iconify-icon icon="ion:search-outline" class="icon"></iconify-icon>
                     </div>
-                    <div class="d-flex align-items-center gap-8 text-secondary-light text-sm">
+                    <div class="d-flex align-items-center gap-6 text-secondary-light text-sm">
                         <span class="d-none d-sm-inline">Tampil</span>
                         <div class="dt-length">
                             <select class="dt-input form-select form-select-sm w-auto" aria-label="Jumlah baris">
@@ -444,11 +424,14 @@
 
         (function () {
             var counter = document.querySelector('[data-selected-count]');
-            var bulkButton = document.querySelector('[data-bulk-delete]');
+            var bulkActions = document.querySelector('[data-bulk-actions]');
             var refresh = function () {
                 var count = document.querySelectorAll('[data-check-item="participant"]:checked').length;
                 if (counter) counter.textContent = count;
-                if (bulkButton) bulkButton.disabled = count === 0;
+                if (bulkActions) {
+                    bulkActions.classList.toggle('d-none', count === 0);
+                    bulkActions.classList.toggle('d-flex', count > 0);
+                }
             };
             document.addEventListener('change', function (event) {
                 var target = event.target;

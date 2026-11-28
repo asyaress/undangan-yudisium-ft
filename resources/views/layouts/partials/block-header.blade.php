@@ -1,10 +1,12 @@
 {{-- Contoh: blok atas edudash/resources/views/student-list.blade.php --}}
 @php
-    $breadcrumbParent = trim($__env->yieldContent('breadcrumb_parent'));
-    $breadcrumbActive = trim($__env->yieldContent('breadcrumb_active')) ?: trim($__env->yieldContent('title'));
-    $pageSubtitle = trim($__env->yieldContent('page_subtitle'));
+    // @section('x', 'teks') sudah di-escape Blade; decode dulu supaya {{ }} di bawah tidak escape dua kali (&amp;amp;).
+    $sectionText = fn (string $name) => trim(html_entity_decode($__env->yieldContent($name), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    $breadcrumbParent = $sectionText('breadcrumb_parent');
+    $breadcrumbActive = $sectionText('breadcrumb_active') ?: $sectionText('title');
+    $pageSubtitle = $sectionText('page_subtitle');
 @endphp
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-24">
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-16">
     <div class="">
         <h6 class="fw-semibold mb-0">@yield('title', 'Beranda')</h6>
         @if ($pageSubtitle !== '')

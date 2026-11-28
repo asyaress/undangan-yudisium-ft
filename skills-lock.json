@@ -1,11 +1,18 @@
 {
-  "version": 1,
+  "version": 2,
   "skills": {
     "apple-design": {
       "source": "emilkowalski/skills",
       "sourceType": "github",
       "skillPath": "skills/apple-design/SKILL.md",
-      "computedHash": "0d19303902efa64eace10e6b183eb29ef3220d424c1a7fd1eafc52adde216932"
+      "computedHash": "4752d2d4207173cf812960e8c1308103aab1786a4919e571d6722653f56b9696"
+    },
+    "video-shotcraft": {
+      "source": "Vincentwei1021/video-shotcraft",
+      "commit": "1152363da5c824b32dba6d8a2ef7f935b677e445",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "c6031204bc14419e3086c334f721b0d9d176f4d12606cf62e929533c53bc6dfd"
     }
   }
 }

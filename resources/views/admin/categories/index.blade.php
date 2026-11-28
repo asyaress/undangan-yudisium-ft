@@ -4,8 +4,6 @@
 @section('title', 'Kategori & Teks Undangan')
 @section('breadcrumb_parent', 'Persiapan Acara')
 @section('breadcrumb_active', 'Kategori & Teks Undangan')
-@section('page_subtitle', 'Setiap kategori punya teks undangan dan cara buka sendiri. Klik nama kategori untuk mengubah teksnya.')
-
 @section('page_actions')
     @if ($selectedPeriod)
         <a class="btn btn-primary-600 d-flex align-items-center gap-2" href="{{ route('admin.categories.create', ['period_id' => $selectedPeriod->id]) }}">
@@ -17,14 +15,6 @@
 
 @section('content')
 @include('layouts.partials.block-header')
-
-@include('admin.partials.period-context', [
-    'periods' => $periods,
-    'selectedId' => $selectedPeriodId,
-    'action' => route('admin.categories.index'),
-    'previewUrl' => $selectedPeriod ? route('undangan.show', $selectedPeriod->slug) : null,
-    'hint' => 'Urutan menentukan posisi di pilihan undangan.',
-])
 
 @if (! $selectedPeriod)
     <div class="card shadow-1 radius-8">
@@ -39,67 +29,13 @@
         </div>
     </div>
 @else
-    <div class="row gy-4 mb-24">
-        <div class="col-sm-6 col-xl-3">
-            <div class="card shadow-1 radius-8 gradient-bg-end-1 h-100">
-                <div class="card-body p-20">
-                    <div class="d-flex flex-wrap align-items-center gap-3 mb-16">
-                        <div class="w-44-px h-44-px bg-warning-600 rounded-circle d-flex justify-content-center align-items-center text-white text-xl">
-                            <i class="ri-price-tag-3-line"></i>
-                        </div>
-                        <p class="fw-medium text-primary-light mb-1">Total kategori</p>
-                    </div>
-                    <h6 class="mb-0">{{ number_format($categories->count()) }}</h6>
-                </div>
-            </div>
-        </div>
-        <div class="col-sm-6 col-xl-3">
-            <div class="card shadow-1 radius-8 gradient-bg-end-2 h-100">
-                <div class="card-body p-20">
-                    <div class="d-flex flex-wrap align-items-center gap-3 mb-16">
-                        <div class="w-44-px h-44-px bg-success-600 rounded-circle d-flex justify-content-center align-items-center text-white text-xl">
-                            <i class="ri-team-line"></i>
-                        </div>
-                        <p class="fw-medium text-primary-light mb-1">Punya daftar tamu</p>
-                    </div>
-                    <h6 class="mb-0">{{ number_format($categories->filter->usesRecipientDataAccess()->count()) }}</h6>
-                </div>
-            </div>
-        </div>
-        <div class="col-sm-6 col-xl-3">
-            <div class="card shadow-1 radius-8 gradient-bg-end-3 h-100">
-                <div class="card-body p-20">
-                    <div class="d-flex flex-wrap align-items-center gap-3 mb-16">
-                        <div class="w-44-px h-44-px bg-info-600 rounded-circle d-flex justify-content-center align-items-center text-white text-xl">
-                            <i class="ri-links-line"></i>
-                        </div>
-                        <p class="fw-medium text-primary-light mb-1">Satu link bersama</p>
-                    </div>
-                    <h6 class="mb-0">{{ number_format($categories->reject->usesPrivateAccess()->count()) }}</h6>
-                </div>
-            </div>
-        </div>
-        <div class="col-sm-6 col-xl-3">
-            <div class="card shadow-1 radius-8 gradient-bg-end-4 h-100">
-                <div class="card-body p-20">
-                    <div class="d-flex flex-wrap align-items-center gap-3 mb-16">
-                        <div class="w-44-px h-44-px bg-primary-600 rounded-circle d-flex justify-content-center align-items-center text-white text-xl">
-                            <i class="ri-checkbox-circle-line"></i>
-                        </div>
-                        <p class="fw-medium text-primary-light mb-1">Minta konfirmasi hadir</p>
-                    </div>
-                    <h6 class="mb-0">{{ number_format($categories->filter->requiresRsvp()->count()) }}</h6>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <div class="card h-100 basic-data-table">
         <div class="card-body p-0 dataTable-wrapper">
-            <div class="d-flex align-items-center justify-content-between flex-wrap gap-12 px-16 py-10 border-bottom border-neutral-200">
-                <div>
-                    <h6 class="fw-semibold mb-0">Daftar Kategori</h6>
-                    <p class="text-sm text-secondary-light mb-0">{{ $selectedPeriod->name }} · {{ $categories->count() }} kategori</p>
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-8 px-16 py-8 border-bottom border-neutral-200">
+                <div class="d-flex flex-wrap align-items-center gap-8">
+                    <span class="bg-neutral-100 text-primary-light px-10 py-4 radius-8 text-sm"><strong>{{ number_format($categories->count()) }}</strong> kategori</span>
+                    <span class="bg-success-50 text-success-600 px-10 py-4 radius-8 text-sm"><strong>{{ number_format($categories->filter->usesRecipientDataAccess()->count()) }}</strong> daftar tamu</span>
+                    <span class="bg-info-50 text-info-600 px-10 py-4 radius-8 text-sm"><strong>{{ number_format($categories->reject->usesPrivateAccess()->count()) }}</strong> link bersama</span>
                 </div>
                 <div class="d-flex align-items-center gap-12">
                     <div class="navbar-search dt-search m-0">
