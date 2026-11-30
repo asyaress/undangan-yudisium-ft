@@ -284,7 +284,8 @@ class ParticipantRosterMapper
         }
 
         $value = Str::lower($value);
-        $value = preg_replace('/\b(?:d[0-9]|s[0-9]|program studi|jurusan)\b/u', ' ', $value) ?: $value;
+        // S1 / Diploma prefixes are dropped, but S2/S3 stay so "S2 Teknik Sipil" never merges into "Teknik Sipil".
+        $value = preg_replace('/\b(?:d[0-9]|s1|program studi|jurusan)\b/u', ' ', $value) ?: $value;
         $value = preg_replace('/[^a-z0-9]+/u', ' ', $value) ?: $value;
 
         return trim(preg_replace('/\s+/', ' ', $value) ?: '');
@@ -297,9 +298,10 @@ class ParticipantRosterMapper
         }
 
         $value = trim($value);
+        $graduatePrefix = preg_match('/^(S[2-9])\s+/i', $value, $matches) ? Str::upper($matches[1]).' ' : '';
         $value = preg_replace('/^(?:D[0-9]|S[0-9])\s+/i', '', $value) ?: $value;
 
-        return Str::title(Str::lower($value));
+        return $graduatePrefix.Str::title(Str::lower($value));
     }
 
     /**
@@ -320,7 +322,7 @@ class ParticipantRosterMapper
 
     private function looksLikeStudyProgramLabel(string $value): bool
     {
-        $key = $this->studyProgramLookupKey($value);
+        $key = preg_replace('/^s[2-9]\s+/', '', $this->studyProgramLookupKey($value)) ?: '';
 
         return str_starts_with($key, 'teknik ')
             || in_array($key, ['arsitektur', 'informatika', 'sistem informasi'], true);

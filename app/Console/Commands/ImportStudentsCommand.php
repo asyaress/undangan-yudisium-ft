@@ -97,6 +97,7 @@ class ImportStudentsCommand extends Command
             ['code' => '08', 'name' => 'Arsitektur'],
             ['code' => '09', 'name' => 'Informatika'],
             ['code' => '10', 'name' => 'Sistem Informasi'],
+            ['code' => '11', 'name' => 'S2 Teknik Sipil'],
         ];
 
         foreach ($studyPrograms as $index => $studyProgram) {
