@@ -44,6 +44,7 @@ Route::middleware(['auth', 'admin', 'admin.period'])->group(function () {
     Route::redirect('/monitoring', '/monitoring/mahasiswa')->name('monitoring.index');
     Route::get('/monitoring/mahasiswa', [MonitoringController::class, 'mahasiswa'])->name('monitoring.mahasiswa');
     Route::get('/monitoring/private', [MonitoringController::class, 'private'])->name('monitoring.private');
+    Route::get('/monitoring/mahasiswa/daftar-hadir', \App\Http\Controllers\AttendanceSheetController::class)->name('monitoring.mahasiswa.attendance-sheet');
     Route::get('/monitoring/mahasiswa/signature/{participant}', [MonitoringController::class, 'studentSignature'])->name('monitoring.mahasiswa.signature');
     Route::get('/monitoring/private/signature/{recipient}', [MonitoringController::class, 'signature'])->name('monitoring.private.signature');
     Route::get('/monitoring/{type}/live', [MonitoringController::class, 'live'])->name('monitoring.live');

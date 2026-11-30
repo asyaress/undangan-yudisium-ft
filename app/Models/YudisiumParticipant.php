@@ -18,6 +18,8 @@ class YudisiumParticipant extends Model
         'name',
         'birth_date',
         'study_program',
+        'gpa',
+        'predicate',
         'faculty',
         'email',
         'phone',

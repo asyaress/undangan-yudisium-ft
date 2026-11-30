@@ -13,6 +13,9 @@
 @endphp
 
 @section('page_actions')
+    @if ($type === 'mahasiswa')
+        <a href="{{ route('monitoring.mahasiswa.attendance-sheet', ['period_id' => $filters['period_id']]) }}" class="btn btn-primary-600 btn-sm d-flex align-items-center gap-2" target="_blank"><i class="ri-file-list-3-line"></i> Daftar Hadir (PDF)</a>
+    @endif
     <a href="{{ route('monitoring.export', array_merge(['type' => $type], $query, ['format' => 'xls'])) }}" class="btn btn-success-600 btn-sm d-flex align-items-center gap-2"><i class="ri-file-excel-2-line"></i> Export Excel</a>
     <a href="{{ route('monitoring.export', array_merge(['type' => $type], $query, ['format' => 'pdf'])) }}" class="btn btn-danger-600 btn-sm d-flex align-items-center gap-2" target="_blank"><i class="ri-file-pdf-2-line"></i> Export PDF</a>
 @endsection

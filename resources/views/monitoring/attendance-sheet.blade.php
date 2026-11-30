@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daftar Hadir Yudisiawan - {{ $period->name }}</title>
+  <style>
+    @page { size: A4 landscape; margin: 10mm 8mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #e5e7eb; color: #000; font-family: "Bell MT", "Times New Roman", Times, serif; }
+
+    .toolbar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; padding: 12px 16px; background: #fff; border-bottom: 1px solid #d1d5db; font-family: Arial, sans-serif; font-size: 13px; }
+    .toolbar label { display: grid; gap: 4px; color: #374151; font-weight: 600; }
+    .toolbar input, .toolbar select { min-width: 220px; padding: 7px 9px; border: 1px solid #d1d5db; border-radius: 6px; font: inherit; font-weight: 400; }
+    .toolbar button, .toolbar a { padding: 8px 14px; border: 1px solid #0f766e; border-radius: 6px; background: #fff; color: #0f766e; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+    .toolbar .primary { background: #0f766e; color: #fff; }
+    .toolbar .hint { flex-basis: 100%; color: #6b7280; font-weight: 400; }
+
+    .sheet { width: 281mm; min-height: 190mm; margin: 16px auto; padding: 6mm 4mm; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.15); page-break-after: always; break-after: page; }
+    .sheet:last-of-type { page-break-after: auto; break-after: auto; }
+    .title { margin: 0; text-align: center; font-size: 16pt; font-weight: 700; line-height: 1.3; text-transform: uppercase; }
+    .title.prodi { margin: 2mm 0 5mm; }
+
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12pt; }
+    thead { display: table-header-group; }
+    th, td { border: 1.5px solid #000; padding: 2px 6px; vertical-align: middle; }
+    th { font-size: 13pt; font-weight: 700; text-align: center; height: 11mm; }
+    tbody tr { height: 11.2mm; page-break-inside: avoid; break-inside: avoid; }
+    td.center { text-align: center; }
+    td.sign { padding: 0; }
+    .sign-cell { display: grid; grid-template-columns: 1fr 1fr; height: 11mm; }
+    .sign-half { position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 1mm 1mm 1mm 4mm; }
+    .sign-half + .sign-half { border-left: 1px dashed #9ca3af; }
+    .sign-half .num { position: absolute; top: 2px; left: 4px; font-size: 10pt; }
+    .sign-half img { display: block; width: 100%; height: 9mm; object-fit: contain; }
+
+    .recap { width: 60%; margin: 0 auto; }
+    .recap td, .recap th { height: 9mm; }
+    .recap .total td { font-weight: 700; }
+
+    @media print {
+      body { background: #fff; }
+      .toolbar { display: none; }
+      .sheet { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <form class="toolbar" method="get">
+    <input type="hidden" name="period_id" value="{{ $period->id }}">
+    <label>Judul baris 2
+      <input name="judul" value="{{ $heading }}">
+    </label>
+    <label>Tanggal
+      <input name="tanggal" value="{{ $dateLine }}">
+    </label>
+    <label>Program studi
+      <select name="prodi">
+        <option value="">Semua prodi</option>
+        @foreach ($studyPrograms as $program)
+          <option value="{{ $program->id }}" @selected($selectedProdi === $program->id)>{{ $program->name }}</option>
+        @endforeach
+      </select>
+    </label>
+    <button type="submit">Terapkan</button>
+    <button type="button" class="primary" onclick="window.print()">Cetak / Simpan PDF</button>
+    <a href="{{ route('monitoring.mahasiswa') }}">Kembali</a>
+    <span class="hint">Klik "Cetak / Simpan PDF", lalu pilih tujuan <strong>Save as PDF</strong> (A4 landscape). Satu prodi satu halaman; tanda tangan diambil dari konfirmasi kehadiran.</span>
+  </form>
+
+  @forelse ($sections as $section)
+    <section class="sheet">
+      <p class="title">Daftar Hadir Yudisiawan/I</p>
+      <p class="title">{{ $heading }}</p>
+      @if ($dateLine !== '')
+        <p class="title">{{ $dateLine }}</p>
+      @endif
+      <p class="title prodi">{{ $section['name'] }}</p>
+
+      <table>
+        <colgroup>
+          <col style="width:5%">
+          <col style="width:25%">
+          <col style="width:11%">
+          <col style="width:18%">
+          <col style="width:6%">
+          <col style="width:14%">
+          <col style="width:21%">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>NO</th>
+            <th>NAMA</th>
+            <th>NIM</th>
+            <th>PROGRAM STUDI</th>
+            <th>IPK</th>
+            <th>PREDIKAT</th>
+            <th>TANDA TANGAN</th>
+          </tr>
+        </thead>
+        <tbody>
+          @foreach ($section['participants'] as $row)
+            @php $isLeft = $loop->iteration % 2 === 1; @endphp
+            <tr>
+              <td class="center">{{ $loop->iteration }}</td>
+              <td>{{ $row['name'] }}</td>
+              <td class="center">{{ $row['nim'] }}</td>
+              <td>{{ $row['program'] }}</td>
+              <td class="center">{{ $row['gpa'] }}</td>
+              <td>{{ $row['predicate'] }}</td>
+              <td class="sign">
+                <div class="sign-cell">
+                  <div class="sign-half">
+                    @if ($isLeft)
+                      <span class="num">{{ $loop->iteration }}</span>
+                      @if ($row['signature'])<img src="{{ $row['signature'] }}" alt="Tanda tangan {{ $row['name'] }}">@endif
+                    @endif
+                  </div>
+                  <div class="sign-half">
+                    @unless ($isLeft)
+                      <span class="num">{{ $loop->iteration }}</span>
+                      @if ($row['signature'])<img src="{{ $row['signature'] }}" alt="Tanda tangan {{ $row['name'] }}">@endif
+                    @endunless
+                  </div>
+                </div>
+              </td>
+            </tr>
+          @endforeach
+        </tbody>
+      </table>
+    </section>
+  @empty
+    <section class="sheet"><p class="title">Belum ada data mahasiswa untuk periode ini.</p></section>
+  @endforelse
+
+  @if ($sections->count() > 1)
+    <section class="sheet">
+      <p class="title">Daftar Hadir Yudisium</p>
+      <p class="title">{{ $heading }}</p>
+      @if ($dateLine !== '')
+        <p class="title prodi">{{ $dateLine }}</p>
+      @endif
+      <table class="recap">
+        <thead>
+          <tr><th style="width:12%">NO</th><th>PROGRAM STUDI</th><th style="width:20%">JUMLAH</th></tr>
+        </thead>
+        <tbody>
+          @foreach ($sections as $section)
+            <tr>
+              <td class="center">{{ $loop->iteration }}</td>
+              <td>{{ $section['name'] }}</td>
+              <td class="center">{{ $section['participants']->count() }}</td>
+            </tr>
+          @endforeach
+          <tr class="total">
+            <td colspan="2" class="center">TOTAL</td>
+            <td class="center">{{ $sections->sum(fn ($section) => $section['participants']->count()) }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  @endif
+</body>
+</html>

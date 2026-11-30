@@ -104,6 +104,8 @@ class ParticipantRosterMapper
                 'name' => $this->attendanceName($row),
                 'birth_date' => $this->cell($row, 6),
                 'study_program' => $program,
+                'gpa' => $this->cell($row, 8) ?: null,
+                'predicate' => $this->cell($row, 10) ?: null,
                 'faculty' => 'Fakultas Teknik',
             ];
         }
@@ -147,6 +149,8 @@ class ParticipantRosterMapper
             'name' => $this->pick($combined, ['nama', 'name', 'nama_mahasiswa', 'full_name']),
             'birth_date' => $this->pick($combined, ['tanggal_lahir', 'tgl_lahir', 'birth_date', 'date_of_birth']),
             'study_program' => $this->normalizeStudyProgramText($this->pick($combined, ['program_studi', 'prodi', 'jurusan', 'study_program'])),
+            'gpa' => $this->pick($combined, ['ipk', 'gpa']) ?: null,
+            'predicate' => $this->pick($combined, ['predikat', 'predicate']) ?: null,
             'faculty' => $this->pick($combined, ['fakultas', 'faculty']),
         ];
     }

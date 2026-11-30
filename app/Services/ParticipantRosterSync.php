@@ -97,6 +97,11 @@ class ParticipantRosterSync
                     'name' => $record['name'],
                     'birth_date' => $birthDate,
                     'study_program' => $studyProgram->name,
+                    // Only overwrite IPK/predikat when the file has them, so a bare NIM list keeps existing values.
+                    ...array_filter([
+                        'gpa' => $record['gpa'] ?? null,
+                        'predicate' => $record['predicate'] ?? null,
+                    ], fn ($value) => $value !== null && $value !== ''),
                     'faculty' => $record['faculty'] ?: 'Fakultas Teknik',
                 ];
 
