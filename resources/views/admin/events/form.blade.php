@@ -228,6 +228,11 @@
                             <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Kota</label>
                             <input class="form-control" name="signature_city" value="{{ old('signature_city', $period->signature_city ?: 'Samarinda') }}" placeholder="Samarinda">
                         </div>
+                        <div class="col-md-6">
+                            <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Tanggal TTD</label>
+                            <input class="form-control" name="signature_date" value="{{ old('signature_date', $period->signature_date) }}" placeholder="1 Desember 2026" maxlength="120">
+                            <p class="text-sm text-secondary-light mt-8 mb-0">Kosongkan untuk memakai tanggal acara.</p>
+                        </div>
                         <div class="col-12">
                             <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Jabatan</label>
                             <input class="form-control" name="signer_title" value="{{ old('signer_title', $period->signer_title ?: 'Dekan Fakultas Teknik Universitas Mulawarman') }}" placeholder="Dekan Fakultas Teknik Universitas Mulawarman">
@@ -535,14 +540,14 @@
                 return new Intl.DateTimeFormat('id-ID', options).format(date);
             }
 
-            function signatureDateLabel(cityOrDate, eventDate) {
+            function signatureDateLabel(cityOrDate, eventDate, customDate) {
                 var value = String(cityOrDate || 'Samarinda').trim();
 
                 if (value.indexOf(',') !== -1) {
                     return value;
                 }
 
-                return value + ', ' + formatDate(eventDate, 'short');
+                return value + ', ' + (String(customDate || '').trim() || formatDate(eventDate, 'short'));
             }
 
             function parseAgenda(value) {
@@ -633,7 +638,7 @@
                     '__ADDRESS__': escapeHtml(address),
                     '__AGENDA_ITEMS__': parseAgenda(field('agenda_items')),
                     '__MAP_QUERY__': mapQuery,
-                    '__SIGNATURE_DATE_LABEL__': escapeHtml(signatureDateLabel(field('signature_city') || defaults.signatureCity, field('event_date'))),
+                    '__SIGNATURE_DATE_LABEL__': escapeHtml(signatureDateLabel(field('signature_city') || defaults.signatureCity, field('event_date'), field('signature_date'))),
                     '__SIGNER_NAME__': escapeHtml(field('signer_name') || defaults.signerName),
                     '__SIGNER_TITLE__': escapeHtml(field('signer_title') || defaults.signerTitle),
                     '__EVENT_NOTES__': parseNotes(field('event_notes'))

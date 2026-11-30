@@ -14,8 +14,7 @@
     $eventLocation = $period->location ?: 'Gedung utama Fakultas Teknik Universitas Mulawarman';
     $eventAddress = $period->address ?: 'Jl. Sambaliung No.9, Gunung Kelua, Samarinda';
     $mapQuery = rawurlencode($eventLocation.' '.$eventAddress);
-    $signatureCity = $period->signature_city ?: 'Samarinda';
-    $signatureDate = str_contains($signatureCity, ',') ? $signatureCity : trim($signatureCity.', '.$eventDateShort, ', ');
+    $signatureDate = $period->signature_date_label;
     $signerName = $period->signer_name ?: 'Prof. Dr. Ir. Thamrin, S.T., M.T, IPU, ASEAN. Eng., APEC. Eng';
     $signerTitle = $period->signer_title ?: 'Dekan Fakultas Teknik Universitas Mulawarman';
     $agendaItems = $period->agenda_list;

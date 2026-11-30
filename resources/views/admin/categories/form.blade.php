@@ -18,7 +18,7 @@
         'event_time' => $period->event_time,
         'location' => $period->location,
         'address' => $period->address,
-        'signature_city' => $period->signature_city,
+        'signature_city' => $period->signature_date_label,
         'signer_name' => $period->signer_name,
         'signer_title' => $period->signer_title,
     ])->values();

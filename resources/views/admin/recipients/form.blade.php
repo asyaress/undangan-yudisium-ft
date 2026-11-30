@@ -33,7 +33,7 @@
         'time' => $selectedPeriod?->event_time,
         'location' => $selectedPeriod?->location,
         'address' => $selectedPeriod?->address,
-        'signature_city' => $selectedPeriod?->signature_city,
+        'signature_city' => $selectedPeriod?->signature_date_label,
         'signer_name' => $selectedPeriod?->signer_name,
         'signer_title' => $selectedPeriod?->signer_title,
     ];

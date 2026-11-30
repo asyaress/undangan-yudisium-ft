@@ -103,6 +103,7 @@ class AdminPeriodController extends Controller
             'agenda_items' => ['nullable', 'string'],
             'event_notes' => ['nullable', 'string'],
             'signature_city' => ['nullable', 'string', 'max:120'],
+            'signature_date' => ['nullable', 'string', 'max:120'],
             'signer_name' => ['nullable', 'string', 'max:255'],
             'signer_title' => ['nullable', 'string', 'max:255'],
             'rsvp_deadline' => ['nullable', 'date'],

@@ -45,10 +45,7 @@
     $invitationGreeting = $recipient?->politeAddress() ?? 'Bapak/Ibu/Saudara(i)';
     $agendaItems = $activeEvent?->agenda_list ?? [];
     $eventNotes = $activeEvent?->event_note_list ?? [];
-    $signatureCity = $activeEvent?->signature_city ?: 'Samarinda';
-    $signatureDateLabel = str_contains($signatureCity, ',')
-        ? $signatureCity
-        : trim($signatureCity.', '.$eventDateShort, ', ');
+    $signatureDateLabel = $activeEvent?->signature_date_label ?? 'Samarinda, '.$eventDateShort;
     $signerName = $activeEvent?->signer_name ?: 'Prof. Dr. Ir. Thamrin, S.T., M.T, IPU, ASEAN. Eng., APEC. Eng';
     $signerTitle = $activeEvent?->signer_title ?: 'Dekan Fakultas Teknik Universitas Mulawarman';
     $showRsvpGuide = $requiresRsvp && $rsvpStatus === 'pending' && ! $rsvpClosed;

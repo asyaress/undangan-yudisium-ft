@@ -25,6 +25,7 @@ class YudisiumPeriod extends Model
         'agenda_items',
         'event_notes',
         'signature_city',
+        'signature_date',
         'signer_name',
         'signer_title',
         'is_active',
@@ -129,6 +130,20 @@ class YudisiumPeriod extends Model
         ]);
 
         return implode(' ', $segments);
+    }
+
+    public function getSignatureDateLabelAttribute(): string
+    {
+        $city = trim((string) ($this->signature_city ?: 'Samarinda'));
+
+        if (str_contains($city, ',')) {
+            return $city;
+        }
+
+        $date = trim((string) $this->signature_date)
+            ?: ($this->event_date?->locale('id')->translatedFormat('d F Y') ?? '');
+
+        return trim($city.', '.$date, ', ');
     }
 
     public function getArchiveSubtitleAttribute(): string
