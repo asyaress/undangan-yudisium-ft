@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -22,6 +24,23 @@ android {
         buildConfigField("String", "SERVER_URL", "\"$serverUrl\"")
     }
 
+    // Kunci upload Play Store: android-scanner/keystore.properties + upload-keystore.jks (tidak di-commit).
+    val keystoreProps = Properties().apply {
+        val f = rootProject.file("keystore.properties")
+        if (f.exists()) f.inputStream().use { load(it) }
+    }
+    val playUpload = project.findProperty("playUpload") == "true"
+    signingConfigs {
+        create("upload") {
+            if (!keystoreProps.isEmpty) {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             // R8 + buang resource tak terpakai: APK jauh lebih kecil, start lebih cepat.
@@ -33,7 +52,14 @@ android {
                 ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
             }
             // Release unsigned tidak bisa di-install; debug signing untuk distribusi APK panitia internal.
-            signingConfig = signingConfigs.getByName("debug")
+            // Play Store (-PplayUpload=true): kunci upload. APK pasang manual: tetap debug key
+            // supaya HP panitia yang sudah terpasang bisa update tanpa uninstall.
+            signingConfig = if (playUpload) {
+                check(!keystoreProps.isEmpty) { "keystore.properties tidak ada: kunci upload Play belum disiapkan." }
+                signingConfigs.getByName("upload")
+            } else {
+                signingConfigs.getByName("debug")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",

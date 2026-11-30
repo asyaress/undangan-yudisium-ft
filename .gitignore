@@ -36,3 +36,6 @@ Thumbs.db
 /android-scanner/local.properties
 /android-scanner/*.iml
 /android-scanner/app/*.iml
+/android-scanner/*.jks
+/android-scanner/keystore.properties
+/android-scanner/*.aab
