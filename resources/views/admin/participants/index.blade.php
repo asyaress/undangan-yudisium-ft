@@ -13,6 +13,25 @@
     $checkinRate = $stats['total'] > 0 ? round($stats['checked_in'] / $stats['total'] * 100) : 0;
 @endphp
 
+@push('head')
+    <style>
+        .participant-prodi-nav { display: flex; flex-wrap: wrap; gap: 6px; }
+        .participant-prodi-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid #e5e7eb; border-radius: 999px; font-size: 0.8rem; color: #4b5563; background: #fff; }
+        .participant-prodi-chip strong { color: #111827; }
+        .participant-prodi-chip:hover { border-color: #14b8a6; color: #0f766e; }
+        .participant-sections { display: grid; gap: 16px; }
+        .participant-sections .program-section { border: 1px solid #e5e7eb; border-radius: 14px; background: #fff; overflow: hidden; scroll-margin-top: 90px; }
+        .participant-sections .program-section-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 16px; background: #fafafa; border-bottom: 1px solid #eef0f4; }
+        .participant-sections .program-section-title { margin: 0; color: #111827; font-size: 1rem; font-weight: 800; line-height: 1.3; }
+        .participant-sections .program-section-label { color: #6b7280; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+        .participant-sections .program-section-meta { display: flex; gap: 12px; flex-wrap: wrap; color: #6b7280; font-size: 0.84rem; font-weight: 700; }
+        .participant-sections .program-section-meta strong { color: #111827; }
+        @media (max-width: 575px) {
+            .participant-sections .program-section-head { flex-direction: column; align-items: stretch; }
+        }
+    </style>
+@endpush
+
 @section('page_actions')
     @if ($period)
         @if ($tab === 'list')
@@ -236,16 +255,6 @@
                         <input type="text" class="dt-input bg-transparent radius-4" placeholder="Cari NIM / nama / prodi" aria-label="Cari mahasiswa" value="{{ $search }}">
                         <iconify-icon icon="ion:search-outline" class="icon"></iconify-icon>
                     </div>
-                    <div class="d-flex align-items-center gap-6 text-secondary-light text-sm">
-                        <span class="d-none d-sm-inline">Tampil</span>
-                        <div class="dt-length">
-                            <select class="dt-input form-select form-select-sm w-auto" aria-label="Jumlah baris">
-                                <option value="10" selected>10</option>
-                                <option value="25">25</option>
-                                <option value="50">50</option>
-                            </select>
-                        </div>
-                    </div>
                 </div>
             </div>
 
@@ -257,17 +266,7 @@
                 <input type="hidden" name="only_id" value="" id="participantOnlyDeleteId">
             </form>
 
-            @php
-                $flatParticipants = $participantSections->flatMap(function ($section) {
-                    return $section['participants']->map(function ($participant) use ($section) {
-                        $participant->section_name = $section['name'];
-                        $participant->section_code = $section['code'] ?? '';
-                        return $participant;
-                    });
-                });
-            @endphp
-
-            @if ($flatParticipants->isEmpty())
+            @if ($participantSections->isEmpty())
                 @include('admin.partials.empty-state', [
                     'icon' => 'ri-graduation-cap-line',
                     'title' => $search !== '' ? 'Tidak ada mahasiswa yang cocok' : 'Belum ada mahasiswa',
@@ -276,71 +275,94 @@
                     'ctaLabel' => 'Import Excel',
                 ])
             @else
-                <div class="p-0 table-responsive">
-                    <table class="table bordered-table mb-0 data-table" id="participantsTable">
-                        <thead>
-                            <tr>
-                                <th scope="col" style="width:42px;">
-                                    <div class="form-check style-check d-flex align-items-center">
-                                        <input type="checkbox" data-check-all="participant" data-check-section class="form-check-input" aria-label="Pilih semua">
+                <div class="participant-prodi-nav px-16 py-10 border-bottom border-neutral-200">
+                    @foreach ($participantSections as $section)
+                        <a href="#prodi-{{ $loop->index }}" class="participant-prodi-chip" data-prodi-chip="{{ $loop->index }}">
+                            {{ $section['name'] }} <strong>{{ $section['participants']->count() }}</strong>
+                        </a>
+                    @endforeach
+                </div>
+
+                <div class="participant-sections p-16" id="participantSections">
+                    @foreach ($participantSections as $section)
+                        @php
+                            $sectionIndex = $loop->index;
+                            $sectionConfirmed = $section['participants']->where('rsvp_status', '!=', 'pending')->count();
+                        @endphp
+                        <section class="program-section" id="prodi-{{ $sectionIndex }}" data-prodi-section="{{ $sectionIndex }}">
+                            <div class="program-section-head">
+                                <div class="d-flex align-items-center gap-12">
+                                    <div class="form-check style-check d-flex align-items-center m-0">
+                                        <input type="checkbox" class="form-check-input" data-check-section="prodi-{{ $sectionIndex }}" aria-label="Pilih semua {{ $section['name'] }}">
                                     </div>
-                                </th>
-                                <th scope="col" style="width:60px;">No</th>
-                                <th scope="col">NIM</th>
-                                <th scope="col">Nama</th>
-                                <th scope="col">Prodi</th>
-                                <th scope="col">Tanggal lahir</th>
-                                <th scope="col">Konfirmasi</th>
-                                <th scope="col" class="text-end">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($flatParticipants as $participant)
-                                <tr>
-                                    <td>
-                                        <div class="form-check style-check d-flex align-items-center">
-                                            <input type="checkbox" name="ids[]" value="{{ $participant->id }}" form="participantBulkDeleteForm" data-check-item="participant" class="form-check-input" aria-label="Pilih {{ $participant->name }}">
-                                        </div>
-                                    </td>
-                                    <td>{{ $participant->sequence_number ?: $loop->iteration }}</td>
-                                    <td><span class="text-primary-600">{{ $participant->nim ?: '-' }}</span></td>
-                                    <td><span class="fw-medium">{{ $participant->name }}</span></td>
-                                    <td>
-                                        <span class="text-sm">{{ $participant->section_name }}</span>
-                                        @if ($participant->section_code)
-                                            <span class="text-xs text-secondary-light d-block">{{ $participant->section_code }}</span>
-                                        @endif
-                                    </td>
-                                    <td>{{ $participant->birth_date?->copy()->locale('id')->translatedFormat('d M Y') ?: '-' }}</td>
-                                    <td>
-                                        @if ($participant->rsvp_status === 'attending')
-                                            <span class="bg-success-100 text-success-600 px-16 py-4 radius-4 fw-medium text-sm">Hadir</span>
-                                        @elseif ($participant->rsvp_status === 'declined')
-                                            <span class="bg-danger-100 text-danger-600 px-16 py-4 radius-4 fw-medium text-sm">Berhalangan</span>
-                                        @elseif ($participant->rsvp_status === 'represented')
-                                            <span class="bg-info-100 text-info-600 px-16 py-4 radius-4 fw-medium text-sm">Diwakilkan</span>
-                                        @else
-                                            <span class="bg-warning-100 text-warning-600 px-16 py-4 radius-4 fw-medium text-sm">Belum</span>
-                                        @endif
-                                    </td>
-                                    <td class="text-end">
-                                        <div class="dropdown">
-                                            <button type="button" class="text-primary-light text-xl" data-bs-toggle="dropdown" aria-label="Aksi {{ $participant->name }}">
-                                                <iconify-icon icon="tabler:dots-vertical"></iconify-icon>
-                                            </button>
-                                            <ul class="dropdown-menu dropdown-menu-end border p-12">
-                                                <li>
-                                                    <button type="button" class="dropdown-item rounded text-secondary-light bg-hover-neutral-200 py-6 text-danger-600" data-delete-participant="{{ $participant->id }}" data-bs-toggle="modal" data-bs-target="#participantDeleteModal">
-                                                        <i class="ri-delete-bin-6-line"></i> Hapus
-                                                    </button>
-                                                </li>
-                                            </ul>
-                                        </div>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
+                                    <div>
+                                        <span class="program-section-label">Program Studi{{ $section['code'] ? ' · '.$section['code'] : '' }}</span>
+                                        <p class="program-section-title">{{ $section['name'] }}</p>
+                                    </div>
+                                </div>
+                                <div class="program-section-meta">
+                                    <span><strong data-prodi-count>{{ number_format($section['participants']->count()) }}</strong> mahasiswa</span>
+                                    <span>{{ number_format($sectionConfirmed) }} konfirmasi</span>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table bordered-table mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th scope="col" style="width:42px;"></th>
+                                            <th scope="col" style="width:60px;">No</th>
+                                            <th scope="col">NIM</th>
+                                            <th scope="col">Nama</th>
+                                            <th scope="col">Tanggal lahir</th>
+                                            <th scope="col">Konfirmasi</th>
+                                            <th scope="col" class="text-end">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach ($section['participants'] as $participant)
+                                            <tr data-participant-row data-search="{{ \Illuminate\Support\Str::lower($participant->nim.' '.$participant->name.' '.$section['name'].' '.$section['code']) }}">
+                                                <td>
+                                                    <div class="form-check style-check d-flex align-items-center">
+                                                        <input type="checkbox" name="ids[]" value="{{ $participant->id }}" form="participantBulkDeleteForm" data-check-item="participant" data-section-item="prodi-{{ $sectionIndex }}" class="form-check-input" aria-label="Pilih {{ $participant->name }}">
+                                                    </div>
+                                                </td>
+                                                <td>{{ $participant->sequence_number ?: $loop->iteration }}</td>
+                                                <td><span class="text-primary-600">{{ $participant->nim ?: '-' }}</span></td>
+                                                <td><span class="fw-medium">{{ $participant->name }}</span></td>
+                                                <td>{{ $participant->birth_date?->copy()->locale('id')->translatedFormat('d M Y') ?: '-' }}</td>
+                                                <td>
+                                                    @if ($participant->rsvp_status === 'attending')
+                                                        <span class="bg-success-100 text-success-600 px-16 py-4 radius-4 fw-medium text-sm">Hadir</span>
+                                                    @elseif ($participant->rsvp_status === 'declined')
+                                                        <span class="bg-danger-100 text-danger-600 px-16 py-4 radius-4 fw-medium text-sm">Berhalangan</span>
+                                                    @elseif ($participant->rsvp_status === 'represented')
+                                                        <span class="bg-info-100 text-info-600 px-16 py-4 radius-4 fw-medium text-sm">Diwakilkan</span>
+                                                    @else
+                                                        <span class="bg-warning-100 text-warning-600 px-16 py-4 radius-4 fw-medium text-sm">Belum</span>
+                                                    @endif
+                                                </td>
+                                                <td class="text-end">
+                                                    <div class="dropdown">
+                                                        <button type="button" class="text-primary-light text-xl" data-bs-toggle="dropdown" aria-label="Aksi {{ $participant->name }}">
+                                                            <iconify-icon icon="tabler:dots-vertical"></iconify-icon>
+                                                        </button>
+                                                        <ul class="dropdown-menu dropdown-menu-end border p-12">
+                                                            <li>
+                                                                <button type="button" class="dropdown-item rounded text-secondary-light bg-hover-neutral-200 py-6 text-danger-600" data-delete-participant="{{ $participant->id }}" data-bs-toggle="modal" data-bs-target="#participantDeleteModal">
+                                                                    <i class="ri-delete-bin-6-line"></i> Hapus
+                                                                </button>
+                                                            </li>
+                                                        </ul>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+                    @endforeach
+                    <div class="text-center text-secondary-light py-24 d-none" data-participant-empty>Tidak ditemukan.</div>
                 </div>
             @endif
         </div>
@@ -388,39 +410,33 @@
 @push('scripts')
     @include('admin.partials.copy-script')
     <script>
-        $(function () {
-            if (!$('#participantsTable').length) return;
-            var table = new DataTable('#participantsTable', {
-                pageLength: 10,
-                lengthChange: true,
-                searching: true,
-                info: true,
-                paging: true,
-                autoWidth: false,
-                order: [[2, 'asc']],
-                layout: {
-                    topStart: null,
-                    topEnd: null,
-                    bottomStart: 'info',
-                    bottomEnd: 'paging'
-                },
-                language: {
-                    lengthMenu: 'Tampilkan _MENU_',
-                    info: '_START_–_END_ dari _TOTAL_ mahasiswa',
-                    infoEmpty: 'Belum ada mahasiswa',
-                    zeroRecords: 'Tidak ditemukan',
-                    paginate: { previous: 'Sebelumnya', next: 'Berikutnya' }
-                },
-                columnDefs: [{ orderable: false, targets: [0, -1] }]
-            });
-            var $wrap = $('#participantsTable').closest('.dataTable-wrapper');
-            $wrap.find('.dt-search .dt-input').on('keyup', function () {
-                table.search(this.value).draw();
-            });
-            $wrap.find('.dt-length .dt-input').on('change', function () {
-                table.page.len(Number(this.value) || 10).draw();
-            });
-        });
+        (function () {
+            var wrap = document.getElementById('participantSections');
+            var input = document.querySelector('.dataTable-wrapper .dt-search .dt-input');
+            if (!wrap || !input) return;
+            var empty = wrap.querySelector('[data-participant-empty]');
+            var apply = function () {
+                var term = input.value.trim().toLowerCase();
+                var anyVisible = false;
+                wrap.querySelectorAll('[data-prodi-section]').forEach(function (section) {
+                    var visible = 0;
+                    section.querySelectorAll('[data-participant-row]').forEach(function (row) {
+                        var match = term === '' || row.getAttribute('data-search').indexOf(term) !== -1;
+                        row.classList.toggle('d-none', !match);
+                        if (match) visible++;
+                    });
+                    section.classList.toggle('d-none', visible === 0);
+                    var count = section.querySelector('[data-prodi-count]');
+                    if (count) count.textContent = visible;
+                    var chip = document.querySelector('[data-prodi-chip="' + section.getAttribute('data-prodi-section') + '"]');
+                    if (chip) chip.classList.toggle('d-none', visible === 0);
+                    if (visible) anyVisible = true;
+                });
+                if (empty) empty.classList.toggle('d-none', anyVisible);
+            };
+            input.addEventListener('input', apply);
+            if (input.value) apply();
+        })();
 
         (function () {
             var counter = document.querySelector('[data-selected-count]');
@@ -435,13 +451,12 @@
             };
             document.addEventListener('change', function (event) {
                 var target = event.target;
-                if (target.matches('[data-check-all], [data-check-section]')) {
-                    var group = target.getAttribute('data-check-all') || 'participant';
-                    document.querySelectorAll('[data-check-item="' + group + '"]').forEach(function (item) {
-                        item.checked = target.checked;
+                if (target.matches('[data-check-section]')) {
+                    document.querySelectorAll('[data-section-item="' + target.getAttribute('data-check-section') + '"]').forEach(function (item) {
+                        if (!item.closest('tr').classList.contains('d-none')) item.checked = target.checked;
                     });
                 }
-                if (target.matches('[data-check-all], [data-check-section], [data-check-item]')) refresh();
+                if (target.matches('[data-check-section], [data-check-item]')) refresh();
             });
         })();
 
