@@ -258,7 +258,7 @@
             </div>
 
             <p class="letter-intro letter-reveal">
-                {{ $category->invitation_text ?: "Dengan hormat, kami mengundang {$invitationGreeting} untuk menghadiri acara Yudisium Fakultas Teknik Universitas Mulawarman." }}
+                {{ $category->personalize($category->invitation_text, $recipient) ?: "Dengan hormat, kami mengundang {$invitationGreeting} untuk menghadiri acara Yudisium Fakultas Teknik Universitas Mulawarman." }}
             </p>
 
             <section class="info-grid letter-reveal" id="letterDetail" aria-label="Detail undangan">

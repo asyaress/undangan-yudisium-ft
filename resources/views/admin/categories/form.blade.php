@@ -172,12 +172,12 @@
                             <div class="col-12">
                                 <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Teks pembuka surat <span class="text-danger-600">*</span></label>
                                 <textarea class="form-control" name="invitation_text" rows="5" required>{{ $invitationValue }}</textarea>
-                                <p class="text-sm text-secondary-light mt-8 mb-0">Paragraf "Dengan hormat..." di dalam surat undangan.</p>
+                                <p class="text-sm text-secondary-light mt-8 mb-0">Paragraf "Dengan hormat..." di dalam surat undangan. Tulis <code>{sapaan}</code> untuk "Bapak"/"Ibu" saja, <code>{nama}</code> untuk sapaan + nama penerima (misalnya "Bapak/Ibu Prof. Dr. ...") dan <code>{jabatan}</code> untuk jabatannya.</p>
                             </div>
                             <div class="col-12">
                                 <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Teks penutup</label>
                                 <textarea class="form-control" name="closing_text" rows="3">{{ $closingValue }}</textarea>
-                                <p class="text-sm text-secondary-light mt-8 mb-0">Kalimat sebelum blok tanda tangan.</p>
+                                <p class="text-sm text-secondary-light mt-8 mb-0">Kalimat sebelum blok tanda tangan. <code>{sapaan}</code>, <code>{nama}</code>, dan <code>{jabatan}</code> juga bisa dipakai di sini.</p>
                             </div>
                         </div>
                     </div>
@@ -534,11 +534,18 @@
 
                 autoUrl.textContent = displayUrl;
 
+                var samplePersonalize = function (text) {
+                    return String(text || '')
+                        .split('{sapaan}').join('Bapak/Ibu')
+                        .split('{nama}').join('Bapak/Ibu Nama Penerima')
+                        .split('{jabatan}').join(field('recipient_label') || 'Jabatan');
+                };
+
                 frame.srcdoc = replaceAll(template, {
                     '__COVER_TEXT__': escapeHtml(field('cover_text') || 'Dengan hormat, Fakultas Teknik Universitas Mulawarman mengundang kehadiran Bapak/Ibu/Saudara(i) pada prosesi yudisium.'),
                     '__RECIPIENT_LABEL__': escapeHtml(field('recipient_label') || 'Tamu Undangan'),
-                    '__INVITATION_TEXT__': escapeHtml(field('invitation_text') || 'Dengan hormat, kami mengundang Bapak/Ibu/Saudara(i) untuk menghadiri acara Yudisium Fakultas Teknik Universitas Mulawarman.'),
-                    '__CLOSING_TEXT__': escapeHtml(field('closing_text') || 'Atas kehadiran Bapak/Ibu/Saudara(i), kami ucapkan terima kasih.'),
+                    '__INVITATION_TEXT__': escapeHtml(samplePersonalize(field('invitation_text')) || 'Dengan hormat, kami mengundang Bapak/Ibu/Saudara(i) untuk menghadiri acara Yudisium Fakultas Teknik Universitas Mulawarman.'),
+                    '__CLOSING_TEXT__': escapeHtml(samplePersonalize(field('closing_text')) || 'Atas kehadiran Bapak/Ibu/Saudara(i), kami ucapkan terima kasih.'),
                     '__EVENT_DATE_LABEL__': escapeHtml(formatDate(period.event_date, 'long')),
                     '__EVENT_DATE_SHORT__': escapeHtml(formatDate(period.event_date, 'short')),
                     '__EVENT_TIME__': escapeHtml(period.event_time || '09.00 s/d Selesai'),

@@ -174,6 +174,28 @@ class InvitationRecipient extends Model
             ->implode(' '));
     }
 
+    /**
+     * Bapak/Ibu from an 18-digit PNS/PPPK/BLU NIP: digit 15 is the gender code (1 = laki-laki, 2 = perempuan).
+     */
+    public static function salutationFromNip(?string $nip): ?string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $nip) ?? '';
+
+        if (strlen($digits) !== 18) {
+            return null;
+        }
+
+        return ['1' => 'Bapak', '2' => 'Ibu'][$digits[14]] ?? null;
+    }
+
+    /** Stored sapaan, else one derived from the NIP; null when neither is known. */
+    public function effectiveSalutation(): ?string
+    {
+        $salutation = trim((string) $this->salutation);
+
+        return $salutation !== '' ? $salutation : static::salutationFromNip($this->identifier);
+    }
+
     /** Sapaan untuk teks undangan/panduan (bukan label kategori seperti "Pejabat"). */
     public function politeAddress(): string
     {

@@ -15,7 +15,7 @@
         <article class="panel card card--white card--full">
           <h2 class="title">Dengan Hormat</h2>
           <p class="line" id="invitationLine">
-            {{ $selectedCategory?->invitation_text ?: 'Dengan hormat, kami mengundang '.$invitationGreeting.' untuk menghadiri acara Yudisium Fakultas Teknik Universitas Mulawarman.' }}
+            {{ $selectedCategory?->personalize($selectedCategory?->invitation_text, $recipient) ?: 'Dengan hormat, kami mengundang '.$invitationGreeting.' untuk menghadiri acara Yudisium Fakultas Teknik Universitas Mulawarman.' }}
           </p>
           <div class="mini-brand">
             <img data-logo="unmul" src="{{ asset('Unmul.png') }}" alt="Lambang Universitas Mulawarman" />
@@ -118,7 +118,7 @@
 
         <article class="panel card card--white card--full closing-card">
           <p class="closing">
-            {{ $selectedCategory?->closing_text ?: 'Atas kehadiran '.$invitationGreeting.', kami ucapkan terima kasih.' }}
+            {{ $selectedCategory?->personalize($selectedCategory?->closing_text, $recipient) ?: 'Atas kehadiran '.$invitationGreeting.', kami ucapkan terima kasih.' }}
           </p>
         </article>
         </div>

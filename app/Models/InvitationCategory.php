@@ -105,6 +105,29 @@ class InvitationCategory extends Model
         return (bool) $this->rsvp_enabled;
     }
 
+    /**
+     * Fills {nama} and {jabatan} in the opening/closing text with the recipient's data.
+     * {sapaan} = only Bapak/Ibu; {nama} = sapaan (stored, else from NIP, else "Bapak/Ibu") + full name; {jabatan} = position for this category.
+     */
+    public function personalize(?string $text, ?InvitationRecipient $recipient = null): string
+    {
+        $text = (string) $text;
+
+        if (! str_contains($text, '{')) {
+            return $text;
+        }
+
+        $name = trim((string) $recipient?->name);
+        $salutation = $recipient?->effectiveSalutation() ?: 'Bapak/Ibu';
+        $position = trim((string) $recipient?->positionFor($this));
+
+        return strtr($text, [
+            '{sapaan}' => $recipient ? $salutation : 'Bapak/Ibu/Saudara(i)',
+            '{nama}' => $name !== '' ? $salutation.' '.$name : 'Bapak/Ibu/Saudara(i)',
+            '{jabatan}' => $position !== '' ? $position : (string) $this->recipient_label,
+        ]);
+    }
+
     public function getAccessModeLabelAttribute(): string
     {
         return match ($this->access_mode) {

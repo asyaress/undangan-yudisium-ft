@@ -39,6 +39,7 @@
     ];
     $categoryPreviewData = [
         'cover_text' => $category->cover_text,
+        'recipient_label' => $category->recipient_label,
         'invitation_text' => $category->invitation_text,
         'closing_text' => $category->closing_text,
         'rsvp_enabled' => $category->requiresRsvp(),
@@ -573,10 +574,18 @@
 
                 autoLink.textContent = currentLink;
 
+                var personalize = function (text) {
+                    var fullName = field('name');
+                    return String(text || '')
+                        .split('{sapaan}').join(fullName ? (field('salutation') || 'Bapak/Ibu') : 'Bapak/Ibu/Saudara(i)')
+                        .split('{nama}').join(fullName ? (field('salutation') || 'Bapak/Ibu') + ' ' + fullName : 'Bapak/Ibu/Saudara(i)')
+                        .split('{jabatan}').join(displayPosition() || categoryData.recipient_label || '');
+                };
+
                 frame.srcdoc = replaceAll(template, {
                     '__COVER_TEXT__': escapeHtml(categoryData.cover_text || 'Dengan hormat, Fakultas Teknik Universitas Mulawarman mengundang kehadiran Bapak/Ibu/Saudara(i) pada prosesi yudisium.'),
-                    '__INVITATION_TEXT__': escapeHtml(categoryData.invitation_text || 'Dengan hormat, kami mengundang Bapak/Ibu/Saudara(i) untuk menghadiri acara Yudisium Fakultas Teknik Universitas Mulawarman.'),
-                    '__CLOSING_TEXT__': escapeHtml(categoryData.closing_text || 'Atas kehadiran Bapak/Ibu/Saudara(i), kami ucapkan terima kasih.'),
+                    '__INVITATION_TEXT__': escapeHtml(personalize(categoryData.invitation_text) || 'Dengan hormat, kami mengundang Bapak/Ibu/Saudara(i) untuk menghadiri acara Yudisium Fakultas Teknik Universitas Mulawarman.'),
+                    '__CLOSING_TEXT__': escapeHtml(personalize(categoryData.closing_text) || 'Atas kehadiran Bapak/Ibu/Saudara(i), kami ucapkan terima kasih.'),
                     '__INVITATION_NAME__': escapeHtml(name),
                     '__DISPLAY_POSITION__': escapeHtml(displayPosition()),
                     '__CONTEXT_NOTE__': escapeHtml(displayPosition() || field('context_note') || 'Tidak ada catatan khusus.'),
