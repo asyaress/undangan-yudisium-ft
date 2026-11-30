@@ -73,6 +73,7 @@ class AdminPeriodController extends Controller
         $data = $this->validateData($request, $period->id);
 
         $period->update($data);
+        $this->applyCoverTextToCategories($request, $period);
 
         if ($period->is_active) {
             YudisiumPeriod::query()
@@ -145,6 +146,25 @@ class AdminPeriodController extends Controller
         }
 
         return $slug;
+    }
+
+    /**
+     * The cover line lives on each category; the event form edits it for all of them at once.
+     * Blank input leaves categories untouched so per-category texts are never wiped by autosave.
+     */
+    private function applyCoverTextToCategories(Request $request, YudisiumPeriod $period): void
+    {
+        $request->validate(['cover_text' => ['nullable', 'string', 'max:1000']]);
+        $coverText = trim((string) $request->input('cover_text', ''));
+
+        if ($coverText === '') {
+            return;
+        }
+
+        $period->categories()
+            ->where(fn ($query) => $query->whereNull('cover_text')->orWhere('cover_text', '!=', $coverText))
+            ->get()
+            ->each(fn ($category) => $category->update(['cover_text' => $coverText]));
     }
 
     private function periodPayload(YudisiumPeriod $period, string $message): array

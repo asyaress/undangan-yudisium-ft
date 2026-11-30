@@ -8,7 +8,12 @@
     $autoSlug = \Illuminate\Support\Str::slug($nameValue ?: 'nama-event');
     $storeUrl = route('admin.periods.store');
     $updateUrl = $period->exists ? route('admin.periods.update', $period) : '';
-    $hasCoordinate = filled(old('checkin_latitude', $period->checkin_latitude)) && filled(old('checkin_longitude', $period->checkin_longitude));
+    $categoryCoverTexts = $period->exists
+        ? $period->categories()->pluck('cover_text')->map(fn ($text) => trim((string) $text))->unique()->values()
+        : collect();
+    $coverTextMixed = $categoryCoverTexts->count() > 1;
+    $coverTextValue = $categoryCoverTexts->count() === 1 ? $categoryCoverTexts->first() : '';
+    $hasCoordinate =filled(old('checkin_latitude', $period->checkin_latitude)) && filled(old('checkin_longitude', $period->checkin_longitude));
 @endphp
 
 @extends('layouts.dashboard')
@@ -106,6 +111,13 @@
                             <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Periode</label>
                             <input class="form-control" name="period_label" value="{{ old('period_label', $period->period_label) }}" placeholder="Periode 4">
                         </div>
+                        @if ($period->exists)
+                            <div class="col-12">
+                                <label class="text-sm fw-semibold text-primary-light d-inline-block mb-8">Teks halaman depan (semua kategori)</label>
+                                <textarea class="form-control" name="cover_text" rows="2" placeholder="{{ $coverTextMixed ? 'Teks berbeda-beda per kategori. Isi di sini untuk menyamakan semuanya.' : 'Program Sarjana Angkatan 84 Periode 4 Tahun 2026.' }}">{{ old('cover_text', $coverTextValue) }}</textarea>
+                                <p class="text-sm text-secondary-light mt-8 mb-0">Tampil di bawah logo pada halaman depan undangan. Mengubah teks ini akan mengganti teks di semua kategori event ini.</p>
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -621,7 +633,7 @@
                 var year = field('event_year') || defaults.eventYear;
                 var cohort = field('cohort_label') || defaults.cohortLabel;
                 var period = field('period_label') || defaults.periodLabel;
-                var coverText = [cohort, period, 'Tahun ' + year].filter(Boolean).join(' ');
+                var coverText = field('cover_text') || [cohort, period, 'Tahun ' + year].filter(Boolean).join(' ');
                 var location = field('location') || defaults.location;
                 var address = field('address') || defaults.address;
                 var mapQuery = encodeURIComponent([location, address].filter(Boolean).join(', '));
