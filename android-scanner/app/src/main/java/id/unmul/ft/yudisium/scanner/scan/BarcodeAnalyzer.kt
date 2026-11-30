@@ -17,8 +17,6 @@ class BarcodeAnalyzer(
         BarcodeScannerOptions.Builder()
             .setBarcodeFormats(
                 Barcode.FORMAT_QR_CODE,
-                Barcode.FORMAT_AZTEC,
-                Barcode.FORMAT_DATA_MATRIX,
                 Barcode.FORMAT_CODE_128,
                 Barcode.FORMAT_CODE_39,
             )

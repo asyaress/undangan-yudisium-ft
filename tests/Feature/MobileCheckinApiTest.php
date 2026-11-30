@@ -291,6 +291,51 @@ class MobileCheckinApiTest extends TestCase
             ->assertJsonPath('checked_in', []);
     }
 
+    public function test_onsite_signature_confirms_pending_rsvp_and_checks_in(): void
+    {
+        [$event, $participant] = $this->eventAndParticipant();
+        $token = $this->mobileToken($this->admin());
+        $signature = 'data:image/png;base64,'.base64_encode(str_repeat('x', 400));
+
+        $this->withToken($token)
+            ->postJson('/api/mobile/events/'.$event->id.'/sync', [
+                'scans' => [[
+                    'client_scan_id' => 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+                    'scan_code' => $participant->nim,
+                    'signature' => $signature,
+                ]],
+            ])
+            ->assertOk()
+            ->assertJsonPath('results.0.status', 'accepted')
+            ->assertJsonPath('results.0.onsite_rsvp', true)
+            ->assertJsonPath('results.0.participant.rsvp_status', 'attending');
+
+        $fresh = $participant->fresh();
+        $this->assertSame('attending', $fresh->rsvp_status);
+        $this->assertSame($signature, $fresh->rsvp_signature);
+        $this->assertNotNull($fresh->checked_in_at);
+    }
+
+    public function test_invalid_signature_does_not_change_rsvp(): void
+    {
+        [$event, $participant] = $this->eventAndParticipant();
+        $token = $this->mobileToken($this->admin());
+
+        $this->withToken($token)
+            ->postJson('/api/mobile/events/'.$event->id.'/sync', [
+                'scans' => [[
+                    'client_scan_id' => 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+                    'scan_code' => $participant->nim,
+                    'signature' => 'bukan-gambar',
+                ]],
+            ])
+            ->assertOk()
+            ->assertJsonPath('results.0.status', 'accepted')
+            ->assertJsonPath('results.0.onsite_rsvp', false);
+
+        $this->assertNotSame('attending', $participant->fresh()->rsvp_status);
+    }
+
     private function mobileToken(User $admin): string
     {
         return $this->postJson('/api/mobile/login', [

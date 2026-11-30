@@ -8,6 +8,8 @@ import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "events")
@@ -48,6 +50,8 @@ data class PendingScanEntity(
     val message: String,
     val synced: Boolean,
     val lastError: String?,
+    /** TTD konfirmasi di lokasi (data:image/png;base64,...), null untuk scan biasa. */
+    val signature: String? = null,
 )
 
 @Dao
@@ -102,6 +106,15 @@ interface ParticipantDao {
 
     @Query("DELETE FROM participants WHERE periodId = :periodId")
     suspend fun clearPeriod(periodId: Int)
+
+    @Query("UPDATE participants SET rsvpStatus = :status WHERE id = :id")
+    suspend fun updateRsvp(id: Int, status: String)
+
+    @Query(
+        "SELECT * FROM participants WHERE periodId = :periodId AND (name LIKE :like OR nim LIKE :like) " +
+            "ORDER BY checkedIn ASC, name ASC LIMIT 6",
+    )
+    suspend fun search(periodId: Int, like: String): List<ParticipantEntity>
 }
 
 @Dao
@@ -132,6 +145,9 @@ interface PendingScanDao {
     @Query("SELECT COUNT(*) FROM pending_scans WHERE periodId = :periodId AND synced = 0")
     fun observeUnsyncedCount(periodId: Int): Flow<Int>
 
+    @Query("SELECT COUNT(*) FROM pending_scans WHERE synced = 0")
+    suspend fun countAllUnsynced(): Int
+
     @Query("UPDATE pending_scans SET synced = 1, localStatus = :status, message = :message, lastError = NULL WHERE clientScanId = :id")
     suspend fun markSynced(id: String, status: String, message: String)
 
@@ -141,11 +157,20 @@ interface PendingScanDao {
 
 @Database(
     entities = [EventEntity::class, ParticipantEntity::class, PendingScanEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun events(): EventDao
     abstract fun participants(): ParticipantDao
     abstract fun pendingScans(): PendingScanDao
+
+    companion object {
+        /** v1 -> v2: kolom TTD. Migrasi eksplisit supaya antrian scan tidak hilang saat update APK. */
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE pending_scans ADD COLUMN signature TEXT")
+            }
+        }
+    }
 }

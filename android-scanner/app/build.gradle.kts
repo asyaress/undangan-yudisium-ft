@@ -14,14 +14,24 @@ android {
         applicationId = "id.unmul.ft.yudisium.scanner"
         minSdk = 24
         targetSdk = 35
-        versionCode = 8
-        versionName = "1.3.3"
+        versionCode = 10
+        versionName = "1.4.1"
         vectorDrawables.useSupportLibrary = true
+        // Default produksi. Uji lokal: -PscannerServerUrl=http://10.0.2.2:8081 (JANGAN dibagikan).
+        val serverUrl = (project.findProperty("scannerServerUrl") as String?) ?: "https://undangan-yudisium.ft.unmul.ac.id"
+        buildConfigField("String", "SERVER_URL", "\"$serverUrl\"")
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 + buang resource tak terpakai: APK jauh lebih kecil, start lebih cepat.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            // HP panitia semua ARM; buang native lib x86 dari ML Kit.
+            // (-PscannerAllAbis=true untuk uji di emulator x86_64.)
+            if (project.findProperty("scannerAllAbis") != "true") {
+                ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+            }
             // Release unsigned tidak bisa di-install; debug signing untuk distribusi APK panitia internal.
             signingConfig = signingConfigs.getByName("debug")
             proguardFiles(

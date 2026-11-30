@@ -30,6 +30,9 @@ class MainActivity : ComponentActivity() {
                     onClearLocalData = viewModel::clearLocalData,
                     onDismissResult = viewModel::dismissResult,
                     onDismissNotice = viewModel::consumeNotice,
+                    onSearch = viewModel::search,
+                    onConfirmGate = viewModel::confirmGate,
+                    onCancelGate = viewModel::cancelGate,
                 )
             }
         }

@@ -107,6 +107,7 @@ data class ScanDto(
     @SerialName("client_scan_id") val clientScanId: String,
     @SerialName("scan_code") val scanCode: String,
     @SerialName("scanned_at") val scannedAt: String,
+    val signature: String? = null,
 )
 
 @Serializable
@@ -123,6 +124,7 @@ data class SyncResultDto(
     val status: String,
     val message: String? = null,
     val participant: ParticipantDto? = null,
+    @SerialName("onsite_rsvp") val onsiteRsvp: Boolean = false,
 )
 
 @Serializable

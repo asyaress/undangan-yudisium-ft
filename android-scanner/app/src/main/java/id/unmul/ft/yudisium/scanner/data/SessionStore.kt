@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 
-const val DEFAULT_SERVER_URL = "https://undangan-yudisium.ft.unmul.ac.id"
+val DEFAULT_SERVER_URL: String = id.unmul.ft.yudisium.scanner.BuildConfig.SERVER_URL
 
 /** Samakan dengan MOBILE_SCANNER_KEY di server (.env). */
 const val INTERNAL_SCANNER_ACCESS_KEY = "YFT-SCANNER-FT-INTERNAL-83P3"

@@ -56,6 +56,7 @@ class MobileCheckinController extends Controller
             'scan_code' => ['required', 'string', 'max:500'],
             'scanned_at' => ['nullable', 'date'],
             'note' => ['nullable', 'string', 'max:500'],
+            'signature' => ['nullable', 'string', 'max:350000'],
         ]);
 
         $device = $request->attributes->get('mobileDevice');
@@ -76,6 +77,7 @@ class MobileCheckinController extends Controller
             'scans.*.scan_code' => ['required', 'string', 'max:500'],
             'scans.*.scanned_at' => ['nullable', 'date'],
             'scans.*.note' => ['nullable', 'string', 'max:500'],
+            'scans.*.signature' => ['nullable', 'string', 'max:350000'],
             'include_checked_in' => ['sometimes', 'boolean'],
         ]);
 
@@ -163,6 +165,11 @@ class MobileCheckinController extends Controller
             ];
         }
 
+        $onsiteRsvp = $this->confirmOnsite($participant, $scan['signature'] ?? null);
+        if ($onsiteRsvp) {
+            $note = 'Konfirmasi kehadiran + TTD di lokasi (aplikasi HP).';
+        }
+
         $result = $this->desk->store($period, $participant, $note, 'mobile', $meta);
         $card = $this->desk->participantCard($result['participant']);
 
@@ -171,10 +178,46 @@ class MobileCheckinController extends Controller
             'status' => $result['status'],
             'message' => $result['status'] === 'duplicate'
                 ? 'Mahasiswa ini sudah check-in sebelumnya.'
-                : 'Check-in berhasil.',
+                : ($onsiteRsvp ? 'Check-in + konfirmasi di lokasi tersimpan.' : 'Check-in berhasil.'),
+            'onsite_rsvp' => $onsiteRsvp,
             'idempotent' => (bool) ($result['idempotent'] ?? false),
             'participant' => $card,
         ];
+    }
+
+    /**
+     * Mahasiswa yang belum konfirmasi (atau tercatat berhalangan) bisa konfirmasi
+     * di lokasi dengan TTD di HP panitia. Yang sudah "attending" tidak diubah.
+     */
+    private function confirmOnsite(YudisiumParticipant $participant, mixed $signature): bool
+    {
+        if ($participant->rsvp_status === 'attending' || ! $this->validSignature($signature)) {
+            return false;
+        }
+
+        $previous = $participant->rsvp_status ?: 'pending';
+        $participant->submitRsvp(
+            'attending',
+            $previous === 'declined'
+                ? 'Konfirmasi di lokasi (sebelumnya berhalangan).'
+                : 'Konfirmasi di lokasi saat hari H.',
+            null,
+            null,
+            $signature
+        );
+
+        return true;
+    }
+
+    private function validSignature(mixed $signature): bool
+    {
+        if (! is_string($signature) || ! preg_match('#^data:image/(png|jpeg|webp);base64,#', $signature)) {
+            return false;
+        }
+
+        $decoded = base64_decode(substr($signature, strpos($signature, ',') + 1), true);
+
+        return is_string($decoded) && strlen($decoded) > 80;
     }
 
     /**

@@ -31,6 +31,8 @@ data class LocalScanResult(
     val nim: String?,
     val program: String?,
     val pending: Boolean,
+    val rsvpStatus: String? = null,
+    val onsiteSigned: Boolean = false,
 )
 
 data class EventCacheStats(
@@ -154,22 +156,71 @@ class CheckinRepository(
         }
     }
 
-    suspend fun recordScan(periodId: Int, rawCode: String): LocalScanResult = withContext(io) {
-        val clientScanId = dbGate.withLock { recordLocked(periodId, rawCode) }
+    /**
+     * Cek lokal sebelum mencatat: mahasiswa yang belum check-in dan belum konfirmasi
+     * hadir (pending / berhalangan) harus TTD dulu di HP.
+     */
+    suspend fun findParticipant(periodId: Int, rawCode: String): ParticipantEntity? = withContext(io) {
+        matchParticipant(periodId, QrParser.lookupCode(rawCode))
+    }
+
+    suspend fun needsOnsiteConfirmation(periodId: Int, rawCode: String): ParticipantEntity? = withContext(io) {
+        val code = QrParser.lookupCode(rawCode)
+        val match = matchParticipant(periodId, code) ?: return@withContext null
+        if (match.checkedIn || match.rsvpStatus == "attending") null else match
+    }
+
+    suspend fun search(periodId: Int, query: String): List<ParticipantEntity> = withContext(io) {
+        val q = query.trim()
+        if (q.length < 2) emptyList() else database.participants().search(periodId, "%$q%")
+    }
+
+    suspend fun unsyncedTotal(): Int = withContext(io) { database.pendingScans().countAllUnsynced() }
+
+    suspend fun recordScan(periodId: Int, rawCode: String, signature: String? = null): LocalScanResult = withContext(io) {
+        val clientScanId = dbGate.withLock { recordLocked(periodId, rawCode, signature) }
         val row = database.pendingScans().find(clientScanId)
         val match = row?.participantId?.let { database.participants().find(it) }
         toResult(row, match, pending = row?.synced != true)
     }
 
-    suspend fun sync(periodId: Int) = withContext(io) {
+    /** @return true kalau antrian sudah terkirim semua, false kalau gagal (offline / server error). */
+    suspend fun sync(periodId: Int): Boolean = withContext(io) {
         uploadGate.withLock {
+            var ok = true
             while (true) {
                 val pending = database.pendingScans().unsynced(periodId)
                 if (pending.isEmpty()) break
-                runCatching { pushPending(periodId, pending) }.getOrElse { return@withLock }
+                // Batch kecil kalau ada TTD (~10 KB/scan) supaya request tetap ringan di sinyal lemah.
+                val batch = pending.take(if (pending.any { it.signature != null }) 10 else 50)
+                val error = runCatching { pushPending(periodId, batch) }.exceptionOrNull() ?: continue
+                if (!isRejection(error)) {
+                    ok = false
+                    break
+                }
+                // Server menolak isi request (bukan masalah jaringan). Kirim satu-satu supaya
+                // satu scan bermasalah tidak menahan seluruh antrian selamanya.
+                for (scan in batch) {
+                    val single = runCatching { pushPending(periodId, listOf(scan)) }.exceptionOrNull() ?: continue
+                    if (isRejection(single)) {
+                        database.pendingScans().markSynced(
+                            id = scan.clientScanId,
+                            status = "error",
+                            message = "Ditolak server: ${apiError(single)}",
+                        )
+                    } else {
+                        ok = false
+                        break
+                    }
+                }
+                if (!ok) break
             }
+            ok
         }
     }
+
+    private fun isRejection(error: Throwable): Boolean =
+        error is HttpException && error.code() in setOf(400, 413, 422)
 
     suspend fun event(periodId: Int): EventEntity? = database.events().find(periodId)
 
@@ -202,7 +253,7 @@ class CheckinRepository(
         return error.message ?: "Tidak bisa terhubung ke server."
     }
 
-    private suspend fun recordLocked(periodId: Int, rawCode: String): String {
+    private suspend fun recordLocked(periodId: Int, rawCode: String, signature: String?): String {
         val code = QrParser.lookupCode(rawCode)
         database.pendingScans().findUnsyncedCode(periodId, code)?.let { return it.clientScanId }
 
@@ -219,6 +270,10 @@ class CheckinRepository(
             claimed == 0 -> "duplicate"
             else -> "accepted"
         }
+        val signed = status == "accepted" && signature != null
+        if (signed && match != null) {
+            database.participants().updateRsvp(match.id, "attending")
+        }
         val awaitingFirstSync = match?.id?.let { database.pendingScans().hasUnsyncedAccepted(periodId, it) } == true
         val skipServerSync = status == "duplicate" && wasCheckedIn && !awaitingFirstSync
         val pending = !skipServerSync && status != "not_found"
@@ -234,6 +289,7 @@ class CheckinRepository(
             message = messageFor(status, pending = pending),
             synced = skipServerSync,
             lastError = null,
+            signature = if (signed) signature else null,
         )
         database.pendingScans().insert(scan)
         return scan.clientScanId
@@ -247,6 +303,7 @@ class CheckinRepository(
                 clientScanId = scan.clientScanId,
                 scanCode = scan.scanCode,
                 scannedAt = scan.scannedAt,
+                signature = scan.signature,
             )
             try {
                 listOf(api.scan(periodId, body).result)
@@ -266,6 +323,7 @@ class CheckinRepository(
                             clientScanId = it.clientScanId,
                             scanCode = it.scanCode,
                             scannedAt = it.scannedAt,
+                            signature = it.signature,
                         )
                     },
                 ),
@@ -282,6 +340,7 @@ class CheckinRepository(
                 message = messageFor(result.status, pending = false, fallback = result.message),
             )
             val participant = result.participant ?: return@forEach
+            database.participants().updateRsvp(participant.id, participant.rsvpStatus)
             if (participant.checkedIn || result.status == "accepted" || result.status == "duplicate") {
                 database.participants().markCheckedIn(
                     participant.id,
@@ -314,6 +373,8 @@ class CheckinRepository(
             nim = match?.nim ?: row?.participantNim,
             program = match?.program,
             pending = pending && status != "not_found",
+            rsvpStatus = match?.rsvpStatus,
+            onsiteSigned = row?.signature != null,
         )
     }
 

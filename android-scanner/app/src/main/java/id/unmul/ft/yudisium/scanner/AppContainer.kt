@@ -11,6 +11,7 @@ class AppContainer(context: Context) {
     private val appContext = context.applicationContext
     val sessionStore = SessionStore(appContext)
     private val database = Room.databaseBuilder(appContext, AppDatabase::class.java, "yudisium-scan.db")
+        .addMigrations(AppDatabase.MIGRATION_1_2)
         .fallbackToDestructiveMigration()
         .build()
     val repository = CheckinRepository(

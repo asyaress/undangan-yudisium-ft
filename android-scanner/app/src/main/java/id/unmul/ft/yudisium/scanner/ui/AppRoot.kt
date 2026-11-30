@@ -1,6 +1,18 @@
 package id.unmul.ft.yudisium.scanner.ui
 
 import android.Manifest
+import android.media.AudioManager
+import android.media.ToneGenerator
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Draw
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.DisposableEffect
+import id.unmul.ft.yudisium.scanner.data.local.ParticipantEntity
+import id.unmul.ft.yudisium.scanner.data.local.PendingScanEntity
+import id.unmul.ft.yudisium.scanner.ui.theme.LabelVariant
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.VibrationEffect
@@ -73,6 +85,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -119,17 +132,60 @@ fun AppRoot(
     onClearLocalData: () -> Unit,
     onDismissResult: () -> Unit,
     onDismissNotice: () -> Unit,
+    onSearch: (String) -> Unit,
+    onConfirmGate: (String) -> Unit,
+    onCancelGate: () -> Unit,
 ) {
-    BackHandler(enabled = state.result != null) {
-        onDismissResult()
-    }
-    BackHandler(enabled = state.result == null && state.session.periodId != 0) {
-        onLeaveEvent()
-    }
+    var askLeave by remember { mutableStateOf(false) }
+    var askClear by remember { mutableStateOf(false) }
+    // Keluar event dengan antrian aman (tersimpan), tapi ingatkan panitia untuk kirim dulu.
+    val requestLeave = { if (state.pendingCount > 0) askLeave = true else onLeaveEvent() }
+
+    BackHandler(enabled = state.gate != null) { onCancelGate() }
+    BackHandler(enabled = state.gate == null && state.result != null) { onDismissResult() }
+    BackHandler(enabled = state.gate == null && state.result == null && state.session.periodId != 0) { requestLeave() }
 
     when (state.session.periodId) {
-        0 -> EventsScreen(state, onRefreshEvents, onOpenEvent, onClearLocalData, onDismissNotice)
-        else -> ScanScreen(state, onScan, onSync, onLeaveEvent, onDismissResult)
+        0 -> EventsScreen(state, onRefreshEvents, onOpenEvent, { askClear = true }, onDismissNotice)
+        else -> ScanScreen(state, onScan, onSync, requestLeave, onDismissResult, onSearch, onConfirmGate, onCancelGate)
+    }
+
+    if (askLeave) {
+        AlertDialog(
+            onDismissRequest = { askLeave = false },
+            title = { Text("${state.pendingCount} scan belum terkirim") },
+            text = { Text("Data tetap tersimpan di HP dan akan terkirim saat event dibuka lagi. Sebaiknya kirim dulu selagi ada sinyal.") },
+            confirmButton = {
+                TextButton(onClick = { askLeave = false; onSync() }) { Text("Kirim dulu") }
+            },
+            dismissButton = {
+                TextButton(onClick = { askLeave = false; onLeaveEvent() }) { Text("Tetap keluar", color = Label) }
+            },
+        )
+    }
+    if (askClear) {
+        val pending = state.pendingAll
+        AlertDialog(
+            onDismissRequest = { askClear = false },
+            title = { Text("Hapus data lokal?") },
+            text = {
+                Text(
+                    if (pending > 0) {
+                        "PERHATIAN: $pending scan BELUM terkirim ke server dan akan hilang permanen. Buka event dan kirim dulu."
+                    } else {
+                        "Data mahasiswa di HP dihapus. Perlu internet untuk unduh ulang sebelum scan."
+                    },
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { askClear = false; onClearLocalData() }) {
+                    Text(if (pending > 0) "Hapus tetap" else "Hapus", color = Bad)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { askClear = false }) { Text("Batal") }
+            },
+        )
     }
 }
 
@@ -487,6 +543,9 @@ private fun ScanScreen(
     onSync: () -> Unit,
     onLeaveEvent: () -> Unit,
     onDismissResult: () -> Unit,
+    onSearch: (String) -> Unit,
+    onConfirmGate: (String) -> Unit,
+    onCancelGate: () -> Unit,
 ) {
     val context = LocalContext.current
     var hasCamera by remember {
@@ -496,16 +555,34 @@ private fun ScanScreen(
     LaunchedEffect(Unit) {
         if (!hasCamera) permission.launch(Manifest.permission.CAMERA)
     }
-    var nim by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf("") }
+    val setQuery: (String) -> Unit = { query = it; onSearch(it) }
+    val submit: (String) -> Unit = { code ->
+        onScan(code)
+        query = ""
+        onSearch("")
+    }
     val reduceMotion = rememberReduceMotion()
     val layout = rememberAppLayout()
-    LaunchedEffect(state.result?.clientScanId, state.result?.status) {
-        state.result?.let { vibrateFor(context, it.status) }
+    val feedback = rememberScanFeedback()
+    LaunchedEffect(state.result?.clientScanId) {
+        state.result?.let { feedback.play(it.status) }
+    }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(state.gate?.participant?.id) {
+        if (state.gate != null) {
+            // Butuh ruang untuk TTD: tutup keyboard.
+            keyboard?.hide()
+            feedback.play("needs_sign")
+        }
     }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (hasCamera) {
+            // Kamera tetap hidup saat TTD (scan diabaikan di ViewModel) supaya lanjut scan tanpa jeda bind ulang.
             CameraPreview(enabled = true, modifier = Modifier.fillMaxSize(), onBarcode = onScan)
+        } else {
+            CameraDenied(onRequest = { permission.launch(Manifest.permission.CAMERA) })
         }
         if (layout.landscape) {
             Row(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()) {
@@ -515,7 +592,7 @@ private fun ScanScreen(
                         ScanCameraChrome(state, layout, onSync)
                     }
                 }
-                ScanSidePanel(state, nim, { nim = it }, onScan, onLeaveEvent, onSync)
+                ScanSidePanel(state, query, setQuery, submit, onLeaveEvent, onSync)
             }
         } else {
             Column(
@@ -531,23 +608,24 @@ private fun ScanScreen(
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     ScanFocusRegion(Modifier.fillMaxSize()) { side -> ScanViewfinder(side) }
                 }
-                ScanBottomDock(state, nim, { nim = it }, onScan, onLeaveEvent, onSync)
+                ScanBottomDock(state, query, setQuery, submit, onLeaveEvent, onSync)
             }
         }
 
         AnimatedVisibility(
-            visible = state.result != null,
-            enter = if (reduceMotion) fadeIn() else fadeIn(spring(dampingRatio = 1f)) + slideInVertically(spring(stiffness = 380f)) { it / 2 },
-            exit = if (reduceMotion) fadeOut() else fadeOut(spring(dampingRatio = 1f)) + slideOutVertically(spring(stiffness = 380f)) { it / 2 },
+            visible = state.result != null && state.gate == null,
+            enter = if (reduceMotion) fadeIn() else fadeIn(spring(dampingRatio = 1f)) + slideInVertically(spring(stiffness = 600f)) { it / 3 },
+            exit = fadeOut(spring(dampingRatio = 1f, stiffness = 900f)),
             modifier = Modifier.fillMaxSize(),
         ) {
             state.result?.let { result ->
-                Box(Modifier.fillMaxSize()) {
+                // imePadding: hasil tetap terlihat di atas keyboard saat panitia mengetik NIM.
+                Box(Modifier.fillMaxSize().imePadding()) {
                     Box(
                         Modifier
                             .fillMaxSize()
-                            .background(Color.Black.copy(alpha = 0.32f))
-                            .clickable { onDismissResult() },
+                            .background(Color.Black.copy(alpha = 0.22f))
+                            .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { onDismissResult() },
                     )
                     ResultSheet(
                         result = result,
@@ -555,18 +633,48 @@ private fun ScanScreen(
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
-                            .widthIn(max = 420.dp),
+                            .widthIn(max = 460.dp),
                     )
                 }
             }
         }
 
+        state.gate?.let { gate ->
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.45f))
+                    .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {},
+            ) {
+                OnsiteConfirmSheet(
+                    gate = gate,
+                    onConfirm = onConfirmGate,
+                    onCancel = onCancelGate,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .widthIn(max = 520.dp),
+                )
+            }
+        }
+
         if (state.loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.align(Alignment.TopCenter).padding(top = 88.dp),
+            LinearProgressIndicator(
+                modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().statusBarsPadding().height(2.dp),
                 color = EventOrange,
-                strokeWidth = 2.dp,
+                trackColor = Color.Transparent,
             )
+        }
+    }
+}
+
+@Composable
+private fun CameraDenied(onRequest: () -> Unit) {
+    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("Izin kamera belum diberikan", color = InverseOnSurface, style = MaterialTheme.typography.titleMedium)
+            Text("Cari pakai NIM / nama tetap bisa.", color = Label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+            TextAction("Izinkan kamera", onRequest, color = EventOrange, modifier = Modifier.padding(top = 8.dp))
         }
     }
 }
@@ -577,71 +685,90 @@ private fun ScanCameraChrome(
     layout: id.unmul.ft.yudisium.scanner.ui.theme.AppLayout,
     onSync: () -> Unit,
 ) {
+    val progress = if (state.total > 0) state.checkedIn.toFloat() / state.total else 0f
     Column {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Row(
+            Column(
                 Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(14.dp))
                     .background(Glass)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Image(
-                    painter = painterResource(R.drawable.logo_unmul),
-                    contentDescription = null,
-                    modifier = Modifier.size(if (layout.landscape) 22.dp else 26.dp),
-                    contentScale = ContentScale.Fit,
-                )
-                Spacer(Modifier.size(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        state.eventName.ifBlank { "Scan" },
-                        color = Ink,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Image(
+                        painter = painterResource(R.drawable.logo_unmul),
+                        contentDescription = null,
+                        modifier = Modifier.size(if (layout.landscape) 22.dp else 26.dp),
+                        contentScale = ContentScale.Fit,
                     )
-                    Text("${state.checkedIn}/${state.total} hadir", color = Label, style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.size(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            state.eventName.ifBlank { "Scan" },
+                            color = Ink,
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("${state.checkedIn}", color = Ink, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                            Text("/${state.total} hadir", color = Label, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
                 }
-            }
-            if (state.pendingCount > 0) {
-                StatusChip(text = "${state.pendingCount}", tone = Warn, onClick = onSync)
-            } else {
-                StatusChip(text = "Siap", tone = InverseSurface, onClick = onSync)
-            }
-        }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(top = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (state.total > 0) {
-                Row(
-                    Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(Color.Black.copy(alpha = 0.35f))
-                        .padding(horizontal = 10.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(Icons.Default.OfflineBolt, contentDescription = null, tint = EventOrange, modifier = Modifier.size(14.dp))
-                    Text(
-                        "${state.total} data di HP · scan offline OK",
-                        color = InverseOnSurface,
-                        style = MaterialTheme.typography.labelSmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                if (state.total > 0) {
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp)
+                            .height(3.dp)
+                            .clip(RoundedCornerShape(999.dp)),
+                        color = Good,
+                        trackColor = SurfaceContainer,
                     )
                 }
             }
+            ConnectionChip(state, onSync)
         }
         state.notice?.let {
-            Spacer(Modifier.height(6.dp))
-            Text(it, color = InverseOnSurface, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                it,
+                color = InverseOnSurface,
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier
+                    .padding(top = 6.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color.Black.copy(alpha = 0.5f))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+            )
+        }
+    }
+}
+
+/** Satu chip yang menjawab "sinyal ada? data sudah terkirim?". Tap = kirim sekarang. */
+@Composable
+private fun ConnectionChip(state: ScanUiState, onSync: () -> Unit) {
+    val (dot, title, sub) = when {
+        state.pendingCount > 0 && !state.online -> Triple(Warn, "Offline", "${state.pendingCount} antre")
+        state.pendingCount > 0 -> Triple(Warn, "Mengirim", "${state.pendingCount} antre")
+        !state.online -> Triple(Label, "Offline", "scan OK")
+        else -> Triple(Good, "Online", if (state.lastSyncAt > 0) "terkirim" else "siap")
+    }
+    Pressable(onClick = onSync) { mod ->
+        Column(
+            mod
+                .clip(RoundedCornerShape(14.dp))
+                .background(Glass)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).clip(RoundedCornerShape(99.dp)).background(dot))
+                Spacer(Modifier.size(6.dp))
+                Text(title, style = MaterialTheme.typography.labelLarge, color = Ink, fontWeight = FontWeight.SemiBold)
+            }
+            Text(sub, style = MaterialTheme.typography.labelSmall, color = if (state.pendingCount > 0) Warn else Label)
         }
     }
 }
@@ -649,12 +776,13 @@ private fun ScanCameraChrome(
 @Composable
 private fun ScanBottomDock(
     state: ScanUiState,
-    nim: String,
-    onNimChange: (String) -> Unit,
-    onScan: (String) -> Unit,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onSubmit: (String) -> Unit,
     onLeaveEvent: () -> Unit,
     onSync: () -> Unit,
 ) {
+    var showHistory by remember { mutableStateOf(false) }
     Column(
         Modifier
             .fillMaxWidth()
@@ -663,45 +791,25 @@ private fun ScanBottomDock(
             .navigationBarsPadding()
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
-        if (state.pendingCount > 0) {
-            Pressable(onClick = onSync, modifier = Modifier.fillMaxWidth()) { mod ->
-                Row(
-                    mod
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(EventOrange.copy(alpha = 0.14f))
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.OfflineBolt, contentDescription = null, tint = EventOrange, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.size(8.dp))
-                        Text(
-                            "${state.pendingCount} scan belum terkirim",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = Ink,
-                        )
-                    }
-                    Text("Kirim", style = MaterialTheme.typography.labelLarge, color = EventOrange, fontWeight = FontWeight.Bold)
-                }
-            }
-            Spacer(Modifier.height(10.dp))
+        SuggestionList(state.suggestions, onSubmit)
+        if (showHistory && query.isBlank()) {
+            RecentList(state.recent.take(6))
         }
-        NimSearchRow(nim, onNimChange, onScan)
+        SearchRow(query, onQueryChange, onSubmit)
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp),
+                .padding(top = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TextAction("‹ Ganti event", onLeaveEvent, color = Accent)
-            Text(
-                if (state.pendingCount > 0) "Sync otomatis aktif (~3 detik)" else "Auto-sync ~12 detik",
-                style = MaterialTheme.typography.labelSmall,
-                color = Label,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (state.pendingCount > 0) {
+                    TextAction("Kirim ${state.pendingCount}", onSync, color = EventOrange)
+                }
+                TextAction(if (showHistory) "Tutup riwayat" else "Riwayat", { showHistory = !showHistory }, color = LabelVariant)
+            }
         }
     }
 }
@@ -709,21 +817,21 @@ private fun ScanBottomDock(
 @Composable
 private fun ScanSidePanel(
     state: ScanUiState,
-    nim: String,
-    onNimChange: (String) -> Unit,
-    onScan: (String) -> Unit,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onSubmit: (String) -> Unit,
     onLeaveEvent: () -> Unit,
     onSync: () -> Unit,
 ) {
     Column(
         Modifier
-            .widthIn(min = 260.dp, max = 300.dp)
+            .widthIn(min = 280.dp, max = 340.dp)
             .fillMaxHeight()
             .background(Glass)
             .padding(14.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        Column {
+        Column(Modifier.weight(1f, fill = false)) {
             Text(state.eventName, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
                 "${state.checkedIn} / ${state.total} hadir",
@@ -732,34 +840,23 @@ private fun ScanSidePanel(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(top = 4.dp),
             )
-            if (state.pendingCount > 0) {
-                Text("${state.pendingCount} menunggu kirim", style = MaterialTheme.typography.labelSmall, color = Warn, modifier = Modifier.padding(top = 6.dp))
-            }
-            HorizontalDivider(Modifier.padding(vertical = 12.dp), color = SurfaceContainer)
-            NimSearchRow(nim, onNimChange, onScan)
+            HorizontalDivider(Modifier.padding(vertical = 10.dp), color = SurfaceContainer)
+            SearchRow(query, onQueryChange, onSubmit)
+            SuggestionList(state.suggestions, onSubmit, Modifier.padding(top = 8.dp))
+            if (query.isBlank()) RecentList(state.recent.take(5), Modifier.padding(top = 8.dp))
         }
-        Column {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             TextAction("‹ Event", onLeaveEvent, color = Accent)
-            Pressable(onClick = onSync, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { mod ->
-                Row(
-                    mod
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(EventOrange)
-                        .padding(vertical = 10.dp),
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    Icon(Icons.Default.Sync, contentDescription = null, tint = OnPrimary, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.size(6.dp))
-                    Text("Sinkron sekarang", color = OnPrimary, style = MaterialTheme.typography.labelLarge)
-                }
-            }
+            if (state.pendingCount > 0) TextAction("Kirim ${state.pendingCount}", onSync, color = EventOrange)
         }
     }
 }
 
 @Composable
-private fun NimSearchRow(nim: String, onNimChange: (String) -> Unit, onScan: (String) -> Unit) {
+private fun SearchRow(query: String, onQueryChange: (String) -> Unit, onSubmit: (String) -> Unit) {
+    val send = {
+        if (query.isNotBlank()) onSubmit(query.trim())
+    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -768,107 +865,252 @@ private fun NimSearchRow(nim: String, onNimChange: (String) -> Unit, onScan: (St
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         OutlinedTextField(
-            value = nim,
-            onValueChange = onNimChange,
-            placeholder = { Text("NIM jika QR tidak terbaca") },
+            value = query,
+            onValueChange = onQueryChange,
+            placeholder = { Text("Ketik NIM atau nama") },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = Label) },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = {
-                if (nim.isNotBlank()) {
-                    onScan(nim.trim())
-                    onNimChange("")
-                }
-            }),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Go),
+            keyboardActions = KeyboardActions(onGo = { send() }),
             modifier = Modifier.weight(1f),
             shape = RoundedCornerShape(12.dp),
             colors = scanFieldColors(),
         )
-        Pressable(onClick = {
-            if (nim.isNotBlank()) {
-                onScan(nim.trim())
-                onNimChange("")
-            }
-        }) { mod ->
-            Row(
-                mod
-                    .defaultMinSize(minWidth = 88.dp, minHeight = 48.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(EventOrange)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                Icon(Icons.Default.Search, contentDescription = null, tint = OnPrimary, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.size(6.dp))
-                Text("Cari", color = OnPrimary, style = MaterialTheme.typography.titleMedium)
+        if (query.isNotBlank()) {
+            Pressable(onClick = send) { mod ->
+                Box(
+                    mod
+                        .size(52.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(EventOrange),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "Cari", tint = OnPrimary)
+                }
             }
         }
+    }
+}
+
+/** Hasil cari lokal (offline) — tap nama = sama seperti scan QR-nya. */
+@Composable
+private fun SuggestionList(rows: List<ParticipantEntity>, onPick: (String) -> Unit, modifier: Modifier = Modifier) {
+    if (rows.isEmpty()) return
+    Column(modifier.fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        rows.forEach { p ->
+            Pressable(onClick = { onPick(p.nim) }, modifier = Modifier.fillMaxWidth()) { mod ->
+                Row(
+                    mod
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Panel)
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(p.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${p.nim} · ${p.program}", style = MaterialTheme.typography.labelSmall, color = Label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    if (p.checkedIn) {
+                        Tag("Hadir", Good)
+                    } else {
+                        RsvpTag(p.rsvpStatus)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecentList(rows: List<PendingScanEntity>, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        if (rows.isEmpty()) {
+            Text("Belum ada scan.", style = MaterialTheme.typography.labelSmall, color = Label)
+        }
+        rows.forEach { row ->
+            val tone = when (row.localStatus) {
+                "accepted" -> Good
+                "duplicate" -> Warn
+                else -> Bad
+            }
+            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(7.dp).clip(RoundedCornerShape(99.dp)).background(tone))
+                Spacer(Modifier.size(8.dp))
+                Text(
+                    row.participantName ?: row.scanCode.take(24),
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (row.signature != null) Text("TTD ", style = MaterialTheme.typography.labelSmall, color = Accent)
+                Text(
+                    if (row.synced) row.scannedAt.timeLabel() else "antre",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (row.synced) Label else Warn,
+                )
+            }
+        }
+    }
+}
+
+private fun String.timeLabel(): String = runCatching {
+    java.time.Instant.parse(this).atZone(java.time.ZoneId.systemDefault()).toLocalTime().toString().take(5)
+}.getOrDefault("")
+
+@Composable
+private fun Tag(text: String, tone: Color) {
+    Text(
+        text,
+        Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(tone.copy(alpha = 0.12f))
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+        style = MaterialTheme.typography.labelSmall,
+        color = tone,
+        fontWeight = FontWeight.SemiBold,
+    )
+}
+
+@Composable
+private fun RsvpTag(status: String?) {
+    when (status) {
+        "attending" -> Tag("Konfirmasi", Good)
+        "declined" -> Tag("Berhalangan", Bad)
+        "represented" -> Tag("Diwakilkan", LabelVariant)
+        null -> Unit
+        else -> Tag("Belum konfirmasi", Warn)
     }
 }
 
 @Composable
 private fun ResultSheet(result: LocalScanResult, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val (tone, title, icon) = when (result.status) {
-        "accepted" -> Triple(
-            Good,
-            if (result.pending) "Hadir · menunggu" else "Hadir",
-            Icons.Default.Badge,
-        )
-        "duplicate" -> Triple(Warn, "Sudah check-in", Icons.Default.Sync)
-        else -> Triple(Bad, "Tidak ditemukan", Icons.Default.Search)
+        "accepted" -> Triple(Good, "HADIR", Icons.Default.CheckCircle)
+        "duplicate" -> Triple(Warn, "SUDAH CHECK-IN", Icons.Default.Info)
+        else -> Triple(Bad, "TIDAK DITEMUKAN", Icons.Default.Close)
     }
     Column(
         modifier
             .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .padding(horizontal = 12.dp, vertical = 12.dp)
+            .clip(RoundedCornerShape(22.dp))
             .background(Panel)
-            .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {}
-            .padding(horizontal = 20.dp, vertical = 16.dp),
+            .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { onDismiss() },
     ) {
-        Box(
+        // Pita warna besar: status terbaca dari jauh tanpa membaca teks.
+        Row(
             Modifier
-                .align(Alignment.CenterHorizontally)
-                .size(width = 36.dp, height = 5.dp)
-                .clip(RoundedCornerShape(99.dp))
-                .background(SurfaceContainer),
-        )
-        Spacer(Modifier.height(14.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(icon, contentDescription = null, tint = tone, modifier = Modifier.size(20.dp))
-            Text(title, style = MaterialTheme.typography.labelLarge, color = tone, fontWeight = FontWeight.Bold)
+                .fillMaxWidth()
+                .background(tone)
+                .padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(icon, contentDescription = null, tint = OnPrimary, modifier = Modifier.size(26.dp))
+            Spacer(Modifier.size(10.dp))
+            Text(title, style = MaterialTheme.typography.titleMedium, color = OnPrimary, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            if (result.pending && result.status != "not_found") {
+                Text("antre kirim", style = MaterialTheme.typography.labelSmall, color = OnPrimary.copy(alpha = 0.85f))
+            }
         }
-        Text(
-            result.name ?: "QR tidak dikenali",
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-        Text(
-            listOfNotNull(result.nim, result.program).joinToString(" · ").ifBlank { result.message },
-            color = Label,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-        if (result.status != "duplicate" && result.message.isNotBlank() && result.nim != null) {
-            Text(result.message, color = Label, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 8.dp))
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+            Text(
+                result.name ?: "QR / NIM tidak dikenali",
+                style = MaterialTheme.typography.headlineSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                listOfNotNull(result.nim, result.program).joinToString(" · ").ifBlank { result.message },
+                color = Label,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+            if (result.nim != null) {
+                Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (result.onsiteSigned) Tag("Konfirmasi + TTD di lokasi", Accent) else RsvpTag(result.rsvpStatus)
+                }
+            }
+            Text(
+                if (result.status == "accepted") "Tap atau scan berikutnya untuk lanjut" else "Tap untuk lanjut scan",
+                color = Label,
+                style = MaterialTheme.typography.labelSmall,
+                modifier = Modifier.padding(top = 12.dp),
+            )
         }
-        Spacer(Modifier.height(18.dp))
-        PrimaryButton("Lanjut scan", onDismiss, modifier = Modifier.fillMaxWidth())
     }
 }
 
+/**
+ * Mahasiswa belum konfirmasi kehadiran (atau tercatat berhalangan) datang di hari H:
+ * minta TTD langsung di HP panitia. Tersimpan offline, dikirim saat online.
+ */
 @Composable
-private fun StatusChip(text: String, tone: Color, onClick: () -> Unit) {
-    Pressable(onClick = onClick) { modifier ->
-        Text(
-            text,
-            color = OnPrimary,
-            modifier = modifier
-                .background(tone.copy(alpha = 0.94f), RoundedCornerShape(999.dp))
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-        )
+private fun OnsiteConfirmSheet(
+    gate: RsvpGate,
+    onConfirm: (String) -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val signature = rememberSignatureState()
+    val declined = gate.participant.rsvpStatus == "declined"
+    val tone = if (declined) Bad else Warn
+    Column(
+        modifier
+            .navigationBarsPadding()
+            .padding(10.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .background(Panel),
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(tone)
+                .padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Default.Draw, contentDescription = null, tint = OnPrimary, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.size(10.dp))
+            Column {
+                Text(
+                    if (declined) "TERCATAT BERHALANGAN" else "BELUM KONFIRMASI KEHADIRAN",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = OnPrimary,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text("Minta TTD sebagai konfirmasi hadir", style = MaterialTheme.typography.labelSmall, color = OnPrimary.copy(alpha = 0.9f))
+            }
+        }
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+            Text(gate.participant.name, style = MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text("${gate.participant.nim} · ${gate.participant.program}", style = MaterialTheme.typography.bodyMedium, color = Label)
+            Text(
+                "Saya menyatakan hadir pada acara ini.",
+                style = MaterialTheme.typography.labelLarge,
+                color = LabelVariant,
+                modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
+            )
+            SignaturePad(
+                state = signature,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(190.dp),
+            )
+            Row(
+                Modifier.fillMaxWidth().padding(top = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                TextAction("Batal", onCancel, color = Label)
+                TextAction("Ulangi", { signature.clear() }, color = Accent, enabled = signature.strokes.isNotEmpty())
+            }
+            PrimaryButton(
+                text = "Simpan & hadir",
+                onClick = { signature.toDataUrl()?.let(onConfirm) },
+                enabled = signature.isSigned,
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            )
+        }
     }
 }
 
@@ -885,27 +1127,56 @@ private fun scanFieldColors() = OutlinedTextFieldDefaults.colors(
     unfocusedPlaceholderColor = Label,
 )
 
-private fun vibrateFor(context: android.content.Context, status: String) {
-    val vibrator = if (Build.VERSION.SDK_INT >= 31) {
-        context.getSystemService(VibratorManager::class.java)?.defaultVibrator
-    } else {
-        @Suppress("DEPRECATION")
-        context.getSystemService(Vibrator::class.java)
-    } ?: return
-    if (Build.VERSION.SDK_INT >= 29) {
-        val effect = when (status) {
-            "accepted" -> VibrationEffect.EFFECT_CLICK
-            "duplicate" -> VibrationEffect.EFFECT_HEAVY_CLICK
-            else -> VibrationEffect.EFFECT_TICK
+/** Bunyi + getar pendek per status: panitia tidak perlu melihat layar untuk tahu hasilnya. */
+private class ScanFeedback(private val context: android.content.Context) {
+    private val tone: ToneGenerator? = runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 70) }.getOrNull()
+
+    fun play(status: String) {
+        runCatching {
+            when (status) {
+                "accepted" -> tone?.startTone(ToneGenerator.TONE_PROP_BEEP, 90)
+                "duplicate" -> tone?.startTone(ToneGenerator.TONE_PROP_BEEP2, 160)
+                "needs_sign" -> tone?.startTone(ToneGenerator.TONE_PROP_PROMPT, 200)
+                else -> tone?.startTone(ToneGenerator.TONE_PROP_NACK, 220)
+            }
         }
-        vibrator.vibrate(VibrationEffect.createPredefined(effect))
-        return
+        vibrate(status)
     }
-    val ms = if (status == "accepted") 36L else 18L
-    if (Build.VERSION.SDK_INT >= 26) {
-        vibrator.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
-    } else {
-        @Suppress("DEPRECATION")
-        vibrator.vibrate(ms)
+
+    fun release() {
+        runCatching { tone?.release() }
     }
+
+    private fun vibrate(status: String) {
+        val vibrator = if (Build.VERSION.SDK_INT >= 31) {
+            context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Vibrator::class.java)
+        } ?: return
+        if (Build.VERSION.SDK_INT >= 29) {
+            val effect = when (status) {
+                "accepted" -> VibrationEffect.EFFECT_CLICK
+                "duplicate", "needs_sign" -> VibrationEffect.EFFECT_DOUBLE_CLICK
+                else -> VibrationEffect.EFFECT_HEAVY_CLICK
+            }
+            vibrator.vibrate(VibrationEffect.createPredefined(effect))
+            return
+        }
+        val ms = if (status == "accepted") 36L else 80L
+        if (Build.VERSION.SDK_INT >= 26) {
+            vibrator.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE))
+        } else {
+            @Suppress("DEPRECATION")
+            vibrator.vibrate(ms)
+        }
+    }
+}
+
+@Composable
+private fun rememberScanFeedback(): ScanFeedback {
+    val context = LocalContext.current
+    val feedback = remember { ScanFeedback(context.applicationContext) }
+    DisposableEffect(feedback) { onDispose { feedback.release() } }
+    return feedback
 }
