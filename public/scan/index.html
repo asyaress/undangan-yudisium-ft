@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1F7A3A">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Scan Yudisium">
+  <title>Scan Yudisium FT</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <style>
+    :root {
+      --canvas: #F5F5F7; --panel: #FFFFFF; --ink: #1C1C1E; --label: #8E8E93; --label2: #636366;
+      --accent: #1F7A3A; --accent-soft: #E6F2EA; --warn: #B45309; --warn-soft: #FEF3C7;
+      --bad: #B42318; --bad-soft: #FEE2E2; --line: #E5E5EA; --radius: 14px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; height: 100%; background: var(--canvas); color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+    body { overscroll-behavior: none; }
+    button { font: inherit; cursor: pointer; }
+    input { font: inherit; }
+    [hidden] { display: none !important; }
+
+    .screen { min-height: 100%; display: flex; flex-direction: column; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
+    .brand { display: flex; align-items: center; gap: 10px; margin: 8px 0 20px; }
+    .brand img { width: 40px; height: 40px; }
+    .brand strong { display: block; font-size: 17px; }
+    .brand span { color: var(--label); font-size: 13px; }
+    .card { background: var(--panel); border-radius: var(--radius); padding: 16px; }
+    .field { display: grid; gap: 6px; margin-bottom: 12px; font-size: 14px; color: var(--label2); font-weight: 600; }
+    .field input { padding: 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: #fff; font-weight: 400; }
+    .btn { width: 100%; padding: 14px; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font-weight: 700; font-size: 16px; }
+    .btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--line); }
+    .btn.danger { background: var(--bad); }
+    .btn:disabled { opacity: .6; }
+    .error { color: var(--bad); font-size: 14px; min-height: 20px; margin: 4px 0 10px; }
+    .muted { color: var(--label); font-size: 13px; }
+
+    .event-list { display: grid; gap: 10px; }
+    .event-item { text-align: left; width: 100%; border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius); padding: 14px; }
+    .event-item strong { display: block; margin-bottom: 4px; }
+    .event-item .tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; }
+
+    /* Scanner */
+    #scanScreen { padding: 0; background: #000; height: 100%; }
+    .topbar { position: absolute; z-index: 3; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 8px; padding: max(12px, env(safe-area-inset-top)) 12px 12px; background: linear-gradient(rgba(0,0,0,.65), transparent); color: #fff; }
+    .topbar .title { flex: 1; min-width: 0; }
+    .topbar .title strong { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar .title span { font-size: 12px; opacity: .85; }
+    .chip { border: 0; padding: 6px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: rgba(255,255,255,.18); color: #fff; white-space: nowrap; }
+    .chip.online::before, .chip.offline::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+    .chip.online::before { background: #34C759; }
+    .chip.offline::before { background: #FF9F0A; }
+    .icon-btn { border: 0; width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,.18); color: #fff; font-size: 18px; line-height: 36px; padding: 0; }
+
+    .viewport { position: relative; flex: 1; overflow: hidden; background: #000; }
+    video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .frame { position: absolute; z-index: 2; left: 50%; top: 42%; width: min(68vw, 300px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 22px; box-shadow: 0 0 0 100vmax rgba(0,0,0,.45); border: 3px solid rgba(255,255,255,.9); }
+    .camera-msg { position: absolute; z-index: 2; left: 16px; right: 16px; top: 42%; transform: translateY(-50%); text-align: center; color: #fff; font-size: 14px; }
+
+    .sheet { position: relative; z-index: 3; background: var(--panel); border-radius: 20px 20px 0 0; padding: 14px 14px max(14px, env(safe-area-inset-bottom)); }
+    .stats { display: flex; gap: 8px; margin-bottom: 10px; }
+    .stat { flex: 1; background: var(--canvas); border-radius: 12px; padding: 8px 10px; }
+    .stat b { display: block; font-size: 20px; }
+    .stat span { font-size: 12px; color: var(--label2); }
+    .search { width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--canvas); }
+    .results { max-height: 34vh; overflow: auto; margin-top: 8px; }
+    .row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 4px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; }
+    .row .who { flex: 1; min-width: 0; }
+    .row .who strong { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .row .who span { font-size: 12px; color: var(--label); }
+    .badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; white-space: nowrap; }
+    .badge.ok { background: var(--accent-soft); color: var(--accent); }
+    .badge.dup { background: var(--warn-soft); color: var(--warn); }
+    .badge.bad { background: var(--bad-soft); color: var(--bad); }
+    .badge.wait { background: var(--canvas); color: var(--label2); }
+
+    /* Result overlay */
+    .result { position: fixed; z-index: 20; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(0,0,0,.35); }
+    .result-card { width: min(420px, 100%); border-radius: 22px; padding: 24px; text-align: center; color: #fff; }
+    .result-card.ok { background: var(--accent); }
+    .result-card.dup { background: #C2410C; }
+    .result-card.bad { background: var(--bad); }
+    .result-card .big { font-size: 26px; font-weight: 800; margin: 6px 0 12px; }
+    .result-card .name { font-size: 20px; font-weight: 700; }
+    .result-card .meta { font-size: 14px; opacity: .9; margin-top: 4px; }
+    .result-card .note { font-size: 13px; opacity: .9; margin-top: 14px; }
+    .result-card button { margin-top: 18px; background: rgba(255,255,255,.2); color: #fff; }
+
+    /* Signature */
+    .modal { position: fixed; z-index: 30; inset: 0; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.45); }
+    .modal-card { width: min(560px, 100%); background: var(--panel); border-radius: 20px 20px 0 0; padding: 18px 16px max(16px, env(safe-area-inset-bottom)); }
+    .modal-card h2 { margin: 0 0 4px; font-size: 18px; }
+    .pad-wrap { position: relative; margin: 12px 0; border: 1px dashed var(--label); border-radius: 12px; background: #fff; touch-action: none; }
+    .pad-wrap canvas { display: block; width: 100%; height: 220px; border-radius: 12px; }
+    .pad-wrap .ph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--label); pointer-events: none; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .toast { position: fixed; z-index: 40; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; max-width: 90vw; }
+  </style>
+</head>
+<body>
+  <!-- Login -->
+  <section class="screen" id="loginScreen" hidden>
+    <div class="brand"><img src="icons/icon-192.png" alt=""><div><strong>Scan Yudisium FT</strong><span>Registrasi kehadiran mahasiswa</span></div></div>
+    <form class="card" id="loginForm" autocomplete="on">
+      <label class="field">Email panitia<input type="email" name="email" required autocomplete="username"></label>
+      <label class="field">Password<input type="password" name="password" required autocomplete="current-password"></label>
+      <div class="error" id="loginError"></div>
+      <button class="btn" type="submit">Masuk</button>
+    </form>
+    <p class="muted" style="margin-top:14px">Pakai akun admin/panitia yang sama dengan dashboard. Setelah data mahasiswa terunduh, scan tetap jalan walau sinyal putus.</p>
+  </section>
+
+  <!-- Events -->
+  <section class="screen" id="eventScreen" hidden>
+    <div class="brand"><img src="icons/icon-192.png" alt=""><div><strong>Pilih event</strong><span id="userLabel"></span></div></div>
+    <div class="event-list" id="eventList"></div>
+    <div class="error" id="eventError"></div>
+    <button class="btn ghost" id="logoutBtn" type="button" style="margin-top:auto">Keluar</button>
+  </section>
+
+  <!-- Scanner -->
+  <section class="screen" id="scanScreen" hidden>
+    <div class="topbar">
+      <button class="icon-btn" id="backBtn" type="button" aria-label="Ganti event">&#8592;</button>
+      <div class="title"><strong id="eventTitle"></strong><span id="lastSync">Belum sinkron</span></div>
+      <button class="chip" id="netChip" type="button">Online</button>
+      <button class="icon-btn" id="torchBtn" type="button" aria-label="Senter" hidden>&#9889;</button>
+    </div>
+    <div class="viewport">
+      <video id="video" playsinline muted></video>
+      <div class="frame" aria-hidden="true"></div>
+      <div class="camera-msg" id="cameraMsg">Menyalakan kamera…</div>
+    </div>
+    <div class="sheet">
+      <div class="stats">
+        <div class="stat"><b id="statIn">0</b><span>Sudah hadir</span></div>
+        <div class="stat"><b id="statTotal">0</b><span>Total mahasiswa</span></div>
+        <div class="stat"><b id="statPending">0</b><span>Belum terkirim</span></div>
+      </div>
+      <input class="search" id="search" type="search" placeholder="QR rusak? Ketik NIM atau nama" autocomplete="off" inputmode="search">
+      <div class="results" id="results"></div>
+    </div>
+  </section>
+
+  <!-- Result -->
+  <div class="result" id="result" hidden>
+    <div class="result-card" id="resultCard">
+      <div class="big" id="resultTitle"></div>
+      <div class="name" id="resultName"></div>
+      <div class="meta" id="resultMeta"></div>
+      <div class="note" id="resultNote"></div>
+      <button class="btn" id="resultClose" type="button">Scan berikutnya</button>
+    </div>
+  </div>
+
+  <!-- Onsite signature -->
+  <div class="modal" id="signModal" hidden>
+    <div class="modal-card">
+      <h2>Belum konfirmasi kehadiran</h2>
+      <p class="muted" id="signWho"></p>
+      <div class="pad-wrap"><canvas id="pad"></canvas><div class="ph" id="padPh">Minta mahasiswa tanda tangan di sini</div></div>
+      <div class="actions">
+        <button class="btn ghost" id="signCancel" type="button">Batal</button>
+        <button class="btn" id="signSave" type="button" disabled>Simpan &amp; hadir</button>
+      </div>
+      <button class="btn ghost" id="signClear" type="button" style="margin-top:10px">Hapus tanda tangan</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="app.js?v=2" defer></script>
+</body>
+</html>

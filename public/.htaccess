@@ -12,6 +12,11 @@
     <FilesMatch "\.(css|js|png|jpe?g|webp|mp4|woff2?)$">
         Header set Cache-Control "public, max-age=31536000, immutable"
     </FilesMatch>
+    # PWA scanner: the service worker and manifest must be re-checked on every load,
+    # otherwise phones never receive an update.
+    <FilesMatch "^(sw\.js|manifest\.webmanifest)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
 </IfModule>
 
 <IfModule mod_rewrite.c>
