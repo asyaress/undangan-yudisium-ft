@@ -197,6 +197,46 @@ class AdminParticipantController extends Controller
             ->with('success', "{$deleted} data mahasiswa berhasil dihapus.");
     }
 
+    /**
+     * Kembalikan konfirmasi kehadiran mahasiswa ke "belum" (mis. salah klik berhalangan),
+     * supaya mahasiswa bisa mengisi ulang dari link undangan. Status check-in tidak disentuh.
+     */
+    public function resetRsvp(Request $request, YudisiumParticipant $participant): RedirectResponse
+    {
+        $previous = $participant->rsvp_status;
+
+        $participant->forceFill([
+            'rsvp_status' => 'pending',
+            'rsvp_note' => null,
+            'rsvp_signature' => null,
+            'rsvp_companion_count' => null,
+            'rsvp_whatsapp' => null,
+            'rsvp_responded_at' => null,
+        ])->save();
+
+        AdminDashboardCache::forgetSidebarStats((int) $participant->period_id);
+
+        $label = match ($previous) {
+            'attending' => 'hadir',
+            'declined' => 'berhalangan',
+            'represented' => 'diwakilkan',
+            default => 'belum',
+        };
+
+        $redirect = redirect()
+            ->route('admin.participants.index', array_filter([
+                'period_id' => $participant->period_id,
+                'q' => trim((string) $request->input('q')) ?: null,
+            ]))
+            ->with('success', "Konfirmasi {$participant->name} ({$label}) sudah direset. Mahasiswa bisa konfirmasi ulang lewat link undangan.");
+
+        if ($participant->period?->rsvpIsClosed()) {
+            $redirect->with('warning', 'Batas konfirmasi event ini sudah lewat, jadi mahasiswa belum bisa mengisi ulang. Perpanjang batasnya di Info & Jadwal Acara bila perlu.');
+        }
+
+        return $redirect;
+    }
+
     private function nextSequenceNumber(int $periodId, int $studyProgramId): int
     {
         return ((int) YudisiumParticipant::query()

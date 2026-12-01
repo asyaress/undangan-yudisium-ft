@@ -347,6 +347,17 @@
                                                             <iconify-icon icon="tabler:dots-vertical"></iconify-icon>
                                                         </button>
                                                         <ul class="dropdown-menu dropdown-menu-end border p-12">
+                                                            @if ($participant->rsvp_status && $participant->rsvp_status !== 'pending')
+                                                                <li>
+                                                                    <button type="button" class="dropdown-item rounded text-secondary-light bg-hover-neutral-200 py-6 d-flex align-items-center gap-2"
+                                                                        data-reset-rsvp="{{ route('admin.participants.reset-rsvp', $participant) }}"
+                                                                        data-reset-name="{{ $participant->name }}"
+                                                                        data-reset-status="{{ match ($participant->rsvp_status) { 'attending' => 'Hadir', 'declined' => 'Berhalangan', 'represented' => 'Diwakilkan', default => $participant->rsvp_status } }}"
+                                                                        data-bs-toggle="modal" data-bs-target="#participantResetRsvpModal">
+                                                                        <i class="ri-restart-line"></i> Reset konfirmasi
+                                                                    </button>
+                                                                </li>
+                                                            @endif
                                                             <li>
                                                                 <button type="button" class="dropdown-item rounded text-secondary-light bg-hover-neutral-200 py-6 text-danger-600" data-delete-participant="{{ $participant->id }}" data-bs-toggle="modal" data-bs-target="#participantDeleteModal">
                                                                     <i class="ri-delete-bin-6-line"></i> Hapus
@@ -365,6 +376,36 @@
                     <div class="text-center text-secondary-light py-24 d-none" data-participant-empty>Tidak ditemukan.</div>
                 </div>
             @endif
+        </div>
+    </div>
+
+    <form id="participantResetRsvpForm" method="post" action="" class="d-none">
+        @csrf
+        <input type="hidden" name="q" value="{{ $search }}">
+    </form>
+
+    <div class="modal fade" id="participantResetRsvpModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-sm modal-dialog-centered max-w-340-px">
+            <div class="modal-content radius-16 bg-base">
+                <div class="modal-body pt-32 px-36 pb-24 text-center">
+                    <span class="mb-16 fs-1 line-height-1 text-warning-600">
+                        <i class="ri-restart-line"></i>
+                    </span>
+                    <h6 class="text-lg fw-semibold text-primary-light mb-8">Reset konfirmasi kehadiran?</h6>
+                    <p class="text-secondary-light mb-0">
+                        <strong class="text-primary-light" data-reset-name-label></strong>
+                        saat ini <strong data-reset-status-label></strong>.
+                        Status kembali ke <strong>Belum</strong>, alasan dan tanda tangan dihapus. Mahasiswa bisa konfirmasi ulang lewat link undangan.
+                    </p>
+                    @if ($period->rsvpIsClosed())
+                        <p class="text-warning-600 text-sm mt-12 mb-0">Batas konfirmasi sudah lewat. Perpanjang di Info &amp; Jadwal Acara agar mahasiswa bisa mengisi ulang.</p>
+                    @endif
+                    <div class="d-flex align-items-center justify-content-center gap-3 mt-24">
+                        <button type="button" class="flex-grow-1 border border-neutral-400 bg-hover-neutral-200 text-secondary-light text-md px-24 py-11 radius-8" data-bs-dismiss="modal">Batal</button>
+                        <button type="button" class="flex-grow-1 btn btn-warning-600 border border-warning-600 text-md px-16 py-12 radius-8" id="participantResetRsvpConfirmBtn">Ya, Reset</button>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -481,6 +522,27 @@
                     var onlyId = document.getElementById('participantOnlyDeleteId');
                     if (onlyId) onlyId.value = '';
                     document.getElementById('participantBulkDeleteForm').submit();
+                });
+            }
+        })();
+
+        (function () {
+            var form = document.getElementById('participantResetRsvpForm');
+            var nameLabel = document.querySelector('[data-reset-name-label]');
+            var statusLabel = document.querySelector('[data-reset-status-label]');
+            document.querySelectorAll('[data-reset-rsvp]').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    if (form) form.action = button.getAttribute('data-reset-rsvp') || '';
+                    if (nameLabel) nameLabel.textContent = button.getAttribute('data-reset-name') || '';
+                    if (statusLabel) statusLabel.textContent = button.getAttribute('data-reset-status') || '';
+                });
+            });
+            var confirmBtn = document.getElementById('participantResetRsvpConfirmBtn');
+            if (confirmBtn && form) {
+                confirmBtn.addEventListener('click', function () {
+                    if (!form.action || form.getAttribute('action') === '') return;
+                    confirmBtn.disabled = true;
+                    form.submit();
                 });
             }
         })();

@@ -70,6 +70,7 @@ Route::middleware(['auth', 'admin', 'admin.period'])->group(function () {
         Route::get('/participants', [AdminParticipantController::class, 'index'])->name('participants.index');
         Route::post('/participants', [AdminParticipantController::class, 'store'])->name('participants.store');
         Route::delete('/participants/delete-selected', [AdminParticipantController::class, 'destroySelected'])->name('participants.destroy-selected');
+        Route::post('/participants/{participant}/reset-rsvp', [AdminParticipantController::class, 'resetRsvp'])->name('participants.reset-rsvp');
         Route::get('/participants/template', [ParticipantImportController::class, 'template'])->name('participants.template');
         Route::post('/participants/import', [ParticipantImportController::class, 'store'])->name('participants.import');
         Route::get('/recipients/{categorySlug}', [AdminRecipientController::class, 'index'])->name('recipients.index');
