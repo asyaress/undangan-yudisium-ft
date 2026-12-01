@@ -29,10 +29,10 @@
     td.center { text-align: center; }
     td.sign { padding: 0; }
     .sign-cell { display: grid; grid-template-columns: 1fr 1fr; height: 11mm; }
-    .sign-half { position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 1mm 1mm 1mm 4mm; }
+    .sign-half { position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; padding: 0.5mm 1mm 0.5mm 5mm; }
     .sign-half + .sign-half { border-left: 1px dashed #9ca3af; }
     .sign-half .num { position: absolute; top: 2px; left: 4px; font-size: 10pt; }
-    .sign-half img { display: block; width: 100%; height: 9mm; object-fit: contain; }
+    .sign-half img { display: block; width: 100%; height: 10mm; object-fit: contain; }
 
     .recap { width: 60%; margin: 0 auto; }
     .recap td, .recap th { height: 9mm; }
@@ -132,6 +132,46 @@
   @empty
     <section class="sheet"><p class="title">Belum ada data mahasiswa untuk periode ini.</p></section>
   @endforelse
+
+  <script>
+    // Signatures are saved with the whole drawing pad, so the strokes sit in a lot of white space.
+    // Crop each one to its ink before printing so it fills the box.
+    (function () {
+      function trim(img) {
+        try {
+          var w = img.naturalWidth, h = img.naturalHeight;
+          if (!w || !h) return;
+          var c = document.createElement('canvas'); c.width = w; c.height = h;
+          var ctx = c.getContext('2d');
+          ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0);
+          var px = ctx.getImageData(0, 0, w, h).data;
+          var top = h, left = w, right = -1, bottom = -1;
+          for (var y = 0; y < h; y++) {
+            for (var x = 0; x < w; x++) {
+              var i = (y * w + x) * 4;
+              if (px[i] < 200 || px[i + 1] < 200 || px[i + 2] < 200) {
+                if (x < left) left = x; if (x > right) right = x;
+                if (y < top) top = y; if (y > bottom) bottom = y;
+              }
+            }
+          }
+          if (right < 0) return;
+          var pad = Math.round(Math.max(right - left, bottom - top) * 0.04) + 2;
+          left = Math.max(0, left - pad); top = Math.max(0, top - pad);
+          right = Math.min(w - 1, right + pad); bottom = Math.min(h - 1, bottom + pad);
+          var out = document.createElement('canvas');
+          out.width = right - left + 1; out.height = bottom - top + 1;
+          out.getContext('2d').drawImage(c, left, top, out.width, out.height, 0, 0, out.width, out.height);
+          img.src = out.toDataURL('image/png');
+        } catch (e) { /* keep the original image */ }
+      }
+      document.querySelectorAll('.sign-half img').forEach(function (img) {
+        if (img.dataset.trimmed) return;
+        img.dataset.trimmed = '1';
+        if (img.complete) trim(img); else img.addEventListener('load', function () { trim(img); }, { once: true });
+      });
+    })();
+  </script>
 
   @if ($sections->count() > 1)
     <section class="sheet">
