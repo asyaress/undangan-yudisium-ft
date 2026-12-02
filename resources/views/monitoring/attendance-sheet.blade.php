@@ -43,7 +43,12 @@
     .toolbar .check input { min-width: 0; }
     .legend { display: inline-block; width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; background: #fff176; border: 1px solid #ca8a04; }
 
-    .recap { width: 60%; margin: 0 auto; }
+    .summary { width: auto; table-layout: auto; margin: 4mm 0 0 auto; font-size: 12pt; break-inside: avoid; page-break-inside: avoid; }
+    .summary td { height: 8mm; padding: 2px 10px; }
+    .summary td:first-child { font-weight: 700; }
+    .summary td:last-child { text-align: center; min-width: 22mm; }
+
+    .recap { width: 75%; margin: 0 auto; }
     .recap td, .recap th { height: 9mm; }
     .recap .total td { font-weight: 700; }
 
@@ -139,6 +144,12 @@
           @endforeach
         </tbody>
       </table>
+
+      <table class="summary">
+        <tr><td>Jumlah peserta</td><td>{{ $section['participants']->count() }}</td></tr>
+        <tr><td>Hadir</td><td>{{ $section['present'] }}</td></tr>
+        <tr><td>Tidak hadir{{ $section['absentDeclined'] ? ' (berhalangan: '.$section['absentDeclined'].')' : '' }}</td><td>{{ $section['absent'] }}</td></tr>
+      </table>
     </section>
   @empty
     <section class="sheet"><p class="title">Belum ada data mahasiswa untuk periode ini.</p></section>
@@ -193,7 +204,7 @@
       @endif
       <table class="recap">
         <thead>
-          <tr><th style="width:12%">NO</th><th>PROGRAM STUDI</th><th style="width:20%">JUMLAH</th></tr>
+          <tr><th style="width:9%">NO</th><th>PROGRAM STUDI</th><th style="width:14%">JUMLAH</th><th style="width:14%">HADIR</th><th style="width:16%">TIDAK HADIR</th></tr>
         </thead>
         <tbody>
           @foreach ($sections as $section)
@@ -201,11 +212,15 @@
               <td class="center">{{ $loop->iteration }}</td>
               <td>{{ $section['name'] }}</td>
               <td class="center">{{ $section['participants']->count() }}</td>
+              <td class="center">{{ $section['present'] }}</td>
+              <td class="center">{{ $section['absent'] }}</td>
             </tr>
           @endforeach
           <tr class="total">
             <td colspan="2" class="center">TOTAL</td>
             <td class="center">{{ $sections->sum(fn ($section) => $section['participants']->count()) }}</td>
+            <td class="center">{{ $sections->sum('present') }}</td>
+            <td class="center">{{ $sections->sum('absent') }}</td>
           </tr>
         </tbody>
       </table>

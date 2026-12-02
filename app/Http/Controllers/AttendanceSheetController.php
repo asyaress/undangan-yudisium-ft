@@ -39,6 +39,10 @@ class AttendanceSheetController extends Controller
             ->groupBy(fn (YudisiumParticipant $participant) => $participant->study_program_id ?: 'manual-'.$participant->study_program)
             ->map(fn ($items) => [
                 'name' => $items->first()->studyProgram?->name ?: ($items->first()->study_program ?: 'Tanpa Program Studi'),
+                // Hadir = sudah check-in. Tidak hadir = belum check-in (termasuk yang berhalangan).
+                'present' => $items->whereNotNull('checked_in_at')->count(),
+                'absent' => $items->whereNull('checked_in_at')->count(),
+                'absentDeclined' => $items->whereNull('checked_in_at')->where('rsvp_status', 'declined')->count(),
                 'participants' => $items->values()->map(fn (YudisiumParticipant $participant) => [
                     'name' => $participant->name,
                     'nim' => $participant->nim,

@@ -105,5 +105,40 @@ class AttendanceSheetTest extends TestCase
 
         $this->assertSame(0, substr_count($plain, '<tr class="not-checked-in">'));
         $this->assertSame(0, substr_count($plain, '<tr class="declined">'));
+
+        // Keterangan jumlah di bawah tabel prodi: 4 peserta, 2 hadir (check-in), 2 tidak hadir (1 berhalangan).
+        $this->assertMatchesRegularExpression('/<tr><td>Jumlah peserta<\/td><td>4<\/td><\/tr>/', $html);
+        $this->assertMatchesRegularExpression('/<tr><td>Hadir<\/td><td>2<\/td><\/tr>/', $html);
+        $this->assertMatchesRegularExpression('/<tr><td>Tidak hadir \(berhalangan: 1\)<\/td><td>2<\/td><\/tr>/', $html);
+    }
+
+    public function test_attendance_sheet_recap_totals_present_and_absent(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $period = YudisiumPeriod::query()->create([
+            'name' => 'Yudisium Test', 'slug' => 'yudisium-test', 'event_year' => 2026,
+            'event_date' => '2026-12-02', 'is_active' => true, 'is_published' => true,
+        ]);
+        $sipil = StudyProgram::query()->create(['code' => '01', 'name' => 'Teknik Sipil', 'sort_order' => 1, 'is_active' => true]);
+        $mesin = StudyProgram::query()->create(['code' => '02', 'name' => 'Teknik Mesin', 'sort_order' => 2, 'is_active' => true]);
+
+        foreach ([[$sipil, '1', true], [$sipil, '2', false], [$mesin, '3', true], [$mesin, '4', true], [$mesin, '5', false]] as [$program, $nim, $checkedIn]) {
+            YudisiumParticipant::query()->create([
+                'period_id' => $period->id, 'study_program_id' => $program->id, 'study_program' => $program->name,
+                'nim' => '22090260'.$nim, 'name' => 'Mhs '.$nim,
+                'checked_in_at' => $checkedIn ? now() : null,
+            ]);
+        }
+
+        $html = $this->actingAs($admin)
+            ->get(route('monitoring.mahasiswa.attendance-sheet', ['period_id' => $period->id]))
+            ->assertOk()
+            ->assertSeeInOrder(['JUMLAH', 'HADIR', 'TIDAK HADIR'])
+            ->getContent();
+
+        // Baris rekap: Teknik Sipil 2/1/1, Teknik Mesin 3/2/1, TOTAL 5/3/2.
+        $this->assertMatchesRegularExpression('/Teknik Sipil<\/td>\s*<td class="center">2<\/td>\s*<td class="center">1<\/td>\s*<td class="center">1<\/td>/', $html);
+        $this->assertMatchesRegularExpression('/Teknik Mesin<\/td>\s*<td class="center">3<\/td>\s*<td class="center">2<\/td>\s*<td class="center">1<\/td>/', $html);
+        $this->assertMatchesRegularExpression('/TOTAL<\/td>\s*<td class="center">5<\/td>\s*<td class="center">3<\/td>\s*<td class="center">2<\/td>/', $html);
     }
 }
