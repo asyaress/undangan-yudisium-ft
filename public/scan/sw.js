@@ -1,9 +1,9 @@
 /* App-shell cache: the scanner opens with no signal. API calls always go to the network. */
-const CACHE = 'yft-scan-v2';
+const CACHE = 'yft-scan-v3';
 const SHELL = [
   './',
   'index.html',
-  'app.js?v=2',
+  'app.js?v=3',
   'qr-worker.js',
   'vendor/jsQR.js',
   'manifest.webmanifest',

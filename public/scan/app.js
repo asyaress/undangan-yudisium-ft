@@ -447,7 +447,9 @@
     state.token = null;
     await kvDel('token');
     show('loginScreen');
-    $('loginError').textContent = 'Sesi berakhir. Masuk lagi; scan yang belum terkirim tetap aman di HP ini.';
+    $('loginError').textContent = state.user && state.user.email === 'tanpa login'
+      ? 'Kunci scanner ditolak server. Buka ulang link khusus scanner dari admin; scan yang belum terkirim tetap aman di HP ini.'
+      : 'Sesi berakhir. Masuk lagi; scan yang belum terkirim tetap aman di HP ini.';
   }
   async function loadEvents() {
     show('eventScreen');
@@ -573,7 +575,24 @@
 
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
+  // Link khusus panitia: /scan/#k=<MOBILE_SCANNER_KEY>. Kunci disimpan di HP ini lalu dihapus dari alamat,
+  // sehingga panitia tidak perlu login dan kunci tidak tertanam di file publik.
+  function scannerKeyFromUrl() {
+    const fromHash = new URLSearchParams(location.hash.replace(/^#/, '')).get('k');
+    const fromQuery = new URLSearchParams(location.search).get('k');
+    const key = (fromHash || fromQuery || '').trim();
+    if (fromHash || fromQuery) history.replaceState(null, '', location.pathname);
+    return key;
+  }
+  async function useScannerKey(key) {
+    state.token = key;
+    state.user = { name: 'Panitia scanner', email: 'tanpa login' };
+    await kvSet('token', key); await kvSet('user', state.user);
+  }
+
   (async function boot() {
+    const linkKey = scannerKeyFromUrl();
+    if (linkKey) await useScannerKey(linkKey);
     state.token = await kvGet('token');
     state.user = await kvGet('user');
     if (!state.token) { show('loginScreen'); return; }
