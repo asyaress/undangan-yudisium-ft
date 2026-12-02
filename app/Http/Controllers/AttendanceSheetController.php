@@ -50,6 +50,7 @@ class AttendanceSheetController extends Controller
                         ? $this->signatureDataUri($participant->rsvp_signature)
                         : null,
                     'checked_in' => $participant->checked_in_at !== null,
+                    'declined' => $participant->rsvp_status === 'declined',
                 ]),
             ])
             ->values();
@@ -63,7 +64,9 @@ class AttendanceSheetController extends Controller
             'selectedProdi' => $request->integer('prodi') ?: null,
             // Baris yang belum check-in diberi latar kuning; ?kuning=0 untuk cetak polos.
             'highlightMissing' => $request->query('kuning', '1') !== '0',
-            'missingCount' => $participants->whereNull('checked_in_at')->count(),
+            // Belum check-in: merah bila konfirmasinya berhalangan, kuning untuk sisanya.
+            'missingCount' => $participants->whereNull('checked_in_at')->where('rsvp_status', '!==', 'declined')->count(),
+            'declinedCount' => $participants->whereNull('checked_in_at')->where('rsvp_status', 'declined')->count(),
         ]);
     }
 

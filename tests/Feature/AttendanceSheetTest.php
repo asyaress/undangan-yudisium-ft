@@ -71,14 +71,29 @@ class AttendanceSheetTest extends TestCase
             'sequence_number' => 2, 'nim' => '2209026002', 'name' => 'Belum Datang',
             'rsvp_status' => 'attending', 'rsvp_signature' => 'data:image/png;base64,QkVMVU0=',
         ]);
+        YudisiumParticipant::query()->create([
+            'period_id' => $period->id, 'study_program_id' => $sipil->id, 'study_program' => 'Teknik Sipil',
+            'sequence_number' => 3, 'nim' => '2209026003', 'name' => 'Izin Berhalangan',
+            'rsvp_status' => 'declined',
+        ]);
+        YudisiumParticipant::query()->create([
+            'period_id' => $period->id, 'study_program_id' => $sipil->id, 'study_program' => 'Teknik Sipil',
+            'sequence_number' => 4, 'nim' => '2209026004', 'name' => 'Berhalangan Tapi Datang',
+            'rsvp_status' => 'declined', 'checkin_status' => 'checked_in', 'checked_in_at' => now(),
+        ]);
 
         $html = $this->actingAs($admin)
             ->get(route('monitoring.mahasiswa.attendance-sheet', ['period_id' => $period->id]))
             ->assertOk()
-            ->assertSee('Tandai kuning yang belum check-in (1)')
+            ->assertSee('belum check-in (1)')
+            ->assertSee('berhalangan (1)')
             ->getContent();
 
         $this->assertSame(1, substr_count($html, '<tr class="not-checked-in">'));
+        $this->assertSame(1, substr_count($html, '<tr class="declined">'));
+        $this->assertMatchesRegularExpression('/<tr class="declined">\s*<td class="center">3<\/td>\s*<td>Izin Berhalangan<\/td>/', $html);
+        // Berhalangan tapi ternyata check-in: tidak diwarnai.
+        $this->assertMatchesRegularExpression('/<tr class="">\s*<td class="center">4<\/td>\s*<td>Berhalangan Tapi Datang<\/td>/', $html);
         // Sudah konfirmasi + tanda tangan, tapi belum check-in: tanda tangan tidak dicetak.
         $this->assertStringNotContainsString('data:image/png;base64,QkVMVU0=', $html);
         $this->assertMatchesRegularExpression('/<tr class="not-checked-in">\s*<td class="center">2<\/td>\s*<td>Belum Datang<\/td>/', $html);
@@ -89,5 +104,6 @@ class AttendanceSheetTest extends TestCase
             ->getContent();
 
         $this->assertSame(0, substr_count($plain, '<tr class="not-checked-in">'));
+        $this->assertSame(0, substr_count($plain, '<tr class="declined">'));
     }
 }

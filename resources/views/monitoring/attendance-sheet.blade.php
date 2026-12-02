@@ -36,6 +36,9 @@
 
     /* Belum check-in: kuning di sepanjang baris (ikut tercetak). */
     tr.not-checked-in td { background: #fff176; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    /* Konfirmasi berhalangan dan memang tidak check-in: merah. */
+    tr.declined td { background: #fca5a5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .legend.red { background: #fca5a5; border-color: #b91c1c; margin-left: 10px; }
     .toolbar .check { display: flex; align-items: center; gap: 6px; padding-bottom: 8px; }
     .toolbar .check input { min-width: 0; }
     .legend { display: inline-block; width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; background: #fff176; border: 1px solid #ca8a04; }
@@ -69,7 +72,7 @@
       </select>
     </label>
     <input type="hidden" name="kuning" value="0">
-    <label class="check"><input type="checkbox" name="kuning" value="1" @checked($highlightMissing) onchange="this.form.submit()"> <span><span class="legend"></span>Tandai kuning yang belum check-in ({{ $missingCount }})</span></label>
+    <label class="check"><input type="checkbox" name="kuning" value="1" @checked($highlightMissing) onchange="this.form.submit()"> <span>Tandai warna: <span class="legend"></span>belum check-in ({{ $missingCount }}) <span class="legend red"></span>berhalangan ({{ $declinedCount }})</span></label>
     <button type="submit">Terapkan</button>
     <button type="button" class="primary" onclick="window.print()">Cetak / Simpan PDF</button>
     <a href="{{ route('monitoring.mahasiswa') }}">Kembali</a>
@@ -109,7 +112,7 @@
         <tbody>
           @foreach ($section['participants'] as $row)
             @php $isLeft = $loop->iteration % 2 === 1; @endphp
-            <tr class="{{ $highlightMissing && ! $row['checked_in'] ? 'not-checked-in' : '' }}">
+            <tr class="{{ $highlightMissing && ! $row['checked_in'] ? ($row['declined'] ? 'declined' : 'not-checked-in') : '' }}">
               <td class="center">{{ $loop->iteration }}</td>
               <td>{{ $row['name'] }}</td>
               <td class="center">{{ $row['nim'] }}</td>
