@@ -34,6 +34,7 @@ class AttendanceSheetTest extends TestCase
             'sequence_number' => 1, 'nim' => '2209026002', 'name' => 'Jagad Ayu Suprayogi',
             'gpa' => '3.66', 'predicate' => 'Sangat Memuaskan',
             'rsvp_status' => 'attending', 'rsvp_signature' => 'data:image/png;base64,iVBORw0KGgo=',
+            'checkin_status' => 'checked_in', 'checked_in_at' => now(),
         ]);
         YudisiumParticipant::query()->create([
             'period_id' => $period->id, 'study_program_id' => $s2->id, 'study_program' => 'S2 Teknik Sipil',
@@ -68,6 +69,7 @@ class AttendanceSheetTest extends TestCase
         YudisiumParticipant::query()->create([
             'period_id' => $period->id, 'study_program_id' => $sipil->id, 'study_program' => 'Teknik Sipil',
             'sequence_number' => 2, 'nim' => '2209026002', 'name' => 'Belum Datang',
+            'rsvp_status' => 'attending', 'rsvp_signature' => 'data:image/png;base64,QkVMVU0=',
         ]);
 
         $html = $this->actingAs($admin)
@@ -77,6 +79,8 @@ class AttendanceSheetTest extends TestCase
             ->getContent();
 
         $this->assertSame(1, substr_count($html, '<tr class="not-checked-in">'));
+        // Sudah konfirmasi + tanda tangan, tapi belum check-in: tanda tangan tidak dicetak.
+        $this->assertStringNotContainsString('data:image/png;base64,QkVMVU0=', $html);
         $this->assertMatchesRegularExpression('/<tr class="not-checked-in">\s*<td class="center">2<\/td>\s*<td>Belum Datang<\/td>/', $html);
 
         $plain = $this->actingAs($admin)

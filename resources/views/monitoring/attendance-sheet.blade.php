@@ -73,7 +73,7 @@
     <button type="submit">Terapkan</button>
     <button type="button" class="primary" onclick="window.print()">Cetak / Simpan PDF</button>
     <a href="{{ route('monitoring.mahasiswa') }}">Kembali</a>
-    <span class="hint">Klik "Cetak / Simpan PDF", lalu pilih tujuan <strong>Save as PDF</strong> (A4 landscape). Satu prodi satu halaman; tanda tangan diambil dari konfirmasi kehadiran.</span>
+    <span class="hint">Klik "Cetak / Simpan PDF", lalu pilih tujuan <strong>Save as PDF</strong> (A4 landscape). Satu prodi satu halaman; tanda tangan diambil dari konfirmasi kehadiran dan hanya tampil untuk mahasiswa yang sudah check-in.</span>
   </form>
 
   @forelse ($sections as $section)

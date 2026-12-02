@@ -45,7 +45,10 @@ class AttendanceSheetController extends Controller
                     'program' => $this->programLabel($participant->studyProgram?->name ?: $participant->study_program),
                     'gpa' => $this->formatGpa($participant->gpa),
                     'predicate' => $participant->predicate,
-                    'signature' => $this->signatureDataUri($participant->rsvp_signature),
+                    // Tanda tangan konfirmasi hanya dicetak bila mahasiswa benar-benar sudah check-in.
+                    'signature' => $participant->checked_in_at !== null
+                        ? $this->signatureDataUri($participant->rsvp_signature)
+                        : null,
                     'checked_in' => $participant->checked_in_at !== null,
                 ]),
             ])
