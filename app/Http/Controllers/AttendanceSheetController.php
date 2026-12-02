@@ -46,6 +46,7 @@ class AttendanceSheetController extends Controller
                     'gpa' => $this->formatGpa($participant->gpa),
                     'predicate' => $participant->predicate,
                     'signature' => $this->signatureDataUri($participant->rsvp_signature),
+                    'checked_in' => $participant->checked_in_at !== null,
                 ]),
             ])
             ->values();
@@ -57,6 +58,9 @@ class AttendanceSheetController extends Controller
             'dateLine' => trim($request->string('tanggal')->toString()) ?: $this->defaultDateLine($period),
             'studyPrograms' => $participants->pluck('studyProgram')->filter()->unique('id')->values(),
             'selectedProdi' => $request->integer('prodi') ?: null,
+            // Baris yang belum check-in diberi latar kuning; ?kuning=0 untuk cetak polos.
+            'highlightMissing' => $request->query('kuning', '1') !== '0',
+            'missingCount' => $participants->whereNull('checked_in_at')->count(),
         ]);
     }
 

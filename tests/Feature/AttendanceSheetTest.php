@@ -50,4 +50,40 @@ class AttendanceSheetTest extends TestCase
             ->assertSee('src="data:image/png;base64,iVBORw0KGgo="', false)
             ->assertDontSee('javascript:alert', false);
     }
+
+    public function test_attendance_sheet_highlights_students_not_checked_in(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $period = YudisiumPeriod::query()->create([
+            'name' => 'Yudisium Test', 'slug' => 'yudisium-test', 'event_year' => 2026,
+            'event_date' => '2026-12-02', 'is_active' => true, 'is_published' => true,
+        ]);
+        $sipil = StudyProgram::query()->create(['code' => '01', 'name' => 'Teknik Sipil', 'sort_order' => 1, 'is_active' => true]);
+
+        YudisiumParticipant::query()->create([
+            'period_id' => $period->id, 'study_program_id' => $sipil->id, 'study_program' => 'Teknik Sipil',
+            'sequence_number' => 1, 'nim' => '2209026001', 'name' => 'Sudah Hadir',
+            'checkin_status' => 'checked_in', 'checked_in_at' => now(),
+        ]);
+        YudisiumParticipant::query()->create([
+            'period_id' => $period->id, 'study_program_id' => $sipil->id, 'study_program' => 'Teknik Sipil',
+            'sequence_number' => 2, 'nim' => '2209026002', 'name' => 'Belum Datang',
+        ]);
+
+        $html = $this->actingAs($admin)
+            ->get(route('monitoring.mahasiswa.attendance-sheet', ['period_id' => $period->id]))
+            ->assertOk()
+            ->assertSee('Tandai kuning yang belum check-in (1)')
+            ->getContent();
+
+        $this->assertSame(1, substr_count($html, '<tr class="not-checked-in">'));
+        $this->assertMatchesRegularExpression('/<tr class="not-checked-in">\s*<td class="center">2<\/td>\s*<td>Belum Datang<\/td>/', $html);
+
+        $plain = $this->actingAs($admin)
+            ->get(route('monitoring.mahasiswa.attendance-sheet', ['period_id' => $period->id, 'kuning' => '0']))
+            ->assertOk()
+            ->getContent();
+
+        $this->assertSame(0, substr_count($plain, '<tr class="not-checked-in">'));
+    }
 }
