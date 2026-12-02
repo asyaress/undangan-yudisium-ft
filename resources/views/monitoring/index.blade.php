@@ -691,17 +691,29 @@
       const detectChanges = (nextRows) => {
         const changed = new Set();
         nextRows.forEach((row) => {
-          const signature = rowSignature(row);
+          const snapshot = {
+            signature: rowSignature(row),
+            rsvp: `${row.rsvp_status}|${row.responded_at || ""}`,
+            checkedIn: Boolean(row.checked_in),
+          };
           const previous = knownState.get(row.id);
-          if (initialized && previous && previous !== signature) {
+          if (initialized && previous && previous.signature !== snapshot.signature) {
             changed.add(row.id);
-            if (row.rsvp_status === "attending") showToast(row, "Konfirmasi hadir baru masuk", "success");
-            if (row.rsvp_status === "declined") showToast(row, "Konfirmasi berhalangan baru masuk", "warning");
-            if (row.rsvp_status === "represented") showToast(row, "Konfirmasi diwakilkan baru masuk", "info");
-            if (monitorType === "mahasiswa" && row.checked_in) showToast(row, "Check-in baru tercatat", "info");
-            playBeep();
+            // Notifikasi hanya untuk bagian yang benar-benar berubah, bukan status terakhir baris.
+            const rsvpChanged = previous.rsvp !== snapshot.rsvp && row.rsvp_status !== "pending";
+            const newlyCheckedIn = monitorType === "mahasiswa" && snapshot.checkedIn && !previous.checkedIn;
+            if (rsvpChanged && newlyCheckedIn && row.rsvp_status === "attending") {
+              // Konfirmasi + tanda tangan langsung di meja scanner: satu kejadian, satu notifikasi.
+              showToast(row, "Check-in & konfirmasi hadir di lokasi", "success");
+            } else {
+              if (rsvpChanged && row.rsvp_status === "attending") showToast(row, "Konfirmasi hadir baru masuk", "success");
+              if (rsvpChanged && row.rsvp_status === "declined") showToast(row, "Konfirmasi berhalangan baru masuk", "warning");
+              if (rsvpChanged && row.rsvp_status === "represented") showToast(row, "Konfirmasi diwakilkan baru masuk", "info");
+              if (newlyCheckedIn) showToast(row, "Check-in baru tercatat", "info");
+            }
+            if (rsvpChanged || newlyCheckedIn) playBeep();
           }
-          knownState.set(row.id, signature);
+          knownState.set(row.id, snapshot);
         });
         initialized = true;
         return changed;
