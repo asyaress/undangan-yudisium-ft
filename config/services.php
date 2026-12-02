@@ -40,4 +40,10 @@ return [
     */
     'mobile_scanner_key' => env('MOBILE_SCANNER_KEY') ?: 'YFT-SCANNER-FT-INTERNAL-83P3',
 
+    /*
+    | Saklar hari H: bila true, PWA /scan/ boleh dipakai tanpa login (siapa pun yang membuka /scan/ bisa check-in).
+    | Matikan lagi (false / hapus baris) setelah acara, lalu php artisan config:clear.
+    */
+    'scan_public' => filter_var(env('SCAN_TANPA_LOGIN', false), FILTER_VALIDATE_BOOL),
+
 ];

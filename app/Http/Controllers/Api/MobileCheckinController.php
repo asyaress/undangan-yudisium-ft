@@ -60,7 +60,7 @@ class MobileCheckinController extends Controller
         ]);
 
         $device = $request->attributes->get('mobileDevice');
-        $deviceName = $device instanceof MobileDeviceToken ? $device->name : null;
+        $deviceName = $device instanceof MobileDeviceToken ? $device->name : $request->attributes->get('mobileDeviceLabel');
 
         return response()->json([
             'ok' => true,
@@ -82,7 +82,7 @@ class MobileCheckinController extends Controller
         ]);
 
         $device = $request->attributes->get('mobileDevice');
-        $deviceName = $device instanceof MobileDeviceToken ? $device->name : null;
+        $deviceName = $device instanceof MobileDeviceToken ? $device->name : $request->attributes->get('mobileDeviceLabel');
         $results = [];
 
         foreach ($data['scans'] as $scan) {

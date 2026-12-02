@@ -10,9 +10,25 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AuthenticateMobileAdmin
 {
+    /** Penanda (bukan rahasia) yang dikirim PWA /scan/ saat mode tanpa login. */
+    public const PUBLIC_SCAN_TOKEN = 'public-scan';
+
     public function handle(Request $request, Closure $next): Response
     {
         $plain = $request->bearerToken();
+
+        if ($plain === self::PUBLIC_SCAN_TOKEN) {
+            if (! config('services.scan_public')) {
+                return response()->json([
+                    'message' => 'Scan tanpa login sedang dimatikan. Masuk dengan akun admin/panitia.',
+                ], 401);
+            }
+
+            $request->attributes->set('mobileScannerDevice', true);
+            $request->attributes->set('mobileDeviceLabel', 'PWA tanpa login');
+
+            return $next($request);
+        }
 
         if (! is_string($plain) || $plain === '') {
             return response()->json([

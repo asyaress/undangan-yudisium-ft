@@ -7,6 +7,8 @@
   'use strict';
 
   const API = '/api/mobile';
+  // Penanda mode tanpa login (bukan rahasia). Server hanya menerimanya bila SCAN_TANPA_LOGIN=true di .env.
+  const PUBLIC_SCAN_TOKEN = 'public-scan';
   const DB_NAME = 'yft-scan';
   const SYNC_EVERY_MS = 15000;
   const SAME_CODE_COOLDOWN_MS = 2500;
@@ -444,12 +446,16 @@
 
   // ---------- Session / navigation ----------
   async function expireSession() {
+    const wasPublic = state.token === PUBLIC_SCAN_TOKEN;
+    const wasKey = !wasPublic && state.user && state.user.email === 'tanpa login';
     state.token = null;
     await kvDel('token');
     show('loginScreen');
-    $('loginError').textContent = state.user && state.user.email === 'tanpa login'
-      ? 'Kunci scanner ditolak server. Buka ulang link khusus scanner dari admin; scan yang belum terkirim tetap aman di HP ini.'
-      : 'Sesi berakhir. Masuk lagi; scan yang belum terkirim tetap aman di HP ini.';
+    $('loginError').textContent = wasPublic
+      ? 'Scan tanpa login sedang dimatikan di server. Masuk dengan akun admin/panitia; scan yang belum terkirim tetap aman di HP ini.'
+      : wasKey
+        ? 'Kunci scanner ditolak server. Buka ulang link khusus scanner dari admin; scan yang belum terkirim tetap aman di HP ini.'
+        : 'Sesi berakhir. Masuk lagi; scan yang belum terkirim tetap aman di HP ini.';
   }
   async function loadEvents() {
     show('eventScreen');
@@ -595,7 +601,12 @@
     if (linkKey) await useScannerKey(linkKey);
     state.token = await kvGet('token');
     state.user = await kvGet('user');
-    if (!state.token) { show('loginScreen'); return; }
+    if (!state.token) {
+      // Tanpa sesi tersimpan: pakai mode tanpa login (hanya di memori, tidak disimpan).
+      // Bila server menolak, expireSession() menampilkan form login cadangan.
+      state.token = PUBLIC_SCAN_TOKEN;
+      state.user = { name: 'Panitia scanner', email: 'scan tanpa login' };
+    }
     const lastEvent = await kvGet('eventId');
     const events = (await kvGet('events')) || [];
     const ev = events.find((x) => x.id === lastEvent);

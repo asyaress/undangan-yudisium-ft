@@ -30,6 +30,51 @@ class MobileCheckinApiTest extends TestCase
             ->assertJsonPath('participants.0.nim', $participant->nim);
     }
 
+    public function test_public_scan_switch_allows_pwa_without_login(): void
+    {
+        config(['services.scan_public' => true]);
+        [$event, $participant] = $this->eventAndParticipant();
+
+        $this->withToken('public-scan')
+            ->getJson('/api/mobile/events')
+            ->assertOk()
+            ->assertJsonPath('events.0.id', $event->id);
+
+        $clientScanId = '77777777-7777-4777-8777-777777777777';
+        $this->withToken('public-scan')
+            ->postJson('/api/mobile/events/'.$event->id.'/sync', [
+                'scans' => [[
+                    'client_scan_id' => $clientScanId,
+                    'scan_code' => $participant->nim,
+                ]],
+            ])
+            ->assertOk();
+
+        $this->assertNotNull($participant->fresh()->checked_in_at);
+        $this->assertSame('PWA tanpa login', CheckinLog::query()->where('client_scan_id', $clientScanId)->value('device_name'));
+    }
+
+    public function test_public_scan_is_rejected_when_switch_is_off(): void
+    {
+        config(['services.scan_public' => false]);
+        [$event, $participant] = $this->eventAndParticipant();
+
+        $this->withToken('public-scan')
+            ->getJson('/api/mobile/events')
+            ->assertUnauthorized();
+
+        $this->withToken('public-scan')
+            ->postJson('/api/mobile/events/'.$event->id.'/sync', [
+                'scans' => [[
+                    'client_scan_id' => '88888888-8888-4888-8888-888888888888',
+                    'scan_code' => $participant->nim,
+                ]],
+            ])
+            ->assertUnauthorized();
+
+        $this->assertNull($participant->fresh()->checked_in_at);
+    }
+
     public function test_admin_can_login_and_download_roster(): void
     {
         [$event, $participant] = $this->eventAndParticipant();
